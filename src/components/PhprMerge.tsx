@@ -1,4 +1,4 @@
-// One application from several .phpr projects: other .phpr files merged into the open project
+// One application from several projects: other .phpr files or MiB-Crude project folders merged into the open project
 // (core/merge.cjs). Same database = same connection, same table = shared or renamed, menu under a header.
 import { useState } from 'react';
 import { call } from '../api';
@@ -16,7 +16,7 @@ export interface MergeReport {
   label: string; connections: string[]; tablesAdded: string[]; tablesShared: string[]; tablesRenamed: string[]; renamed: string[]; events: number;
   eventConflicts: { group: string; event: string }[]; groups: string[]; languages: string[]; warnings: string[]; filesKept?: string[]; filesCopied?: number;
 }
-const base = (f: string) => f.split('/').pop()!.replace(/\.phpr$/i, '');
+const base = (f: string) => f.replace(/\/+$/, '').split('/').pop()!.replace(/\.phpr$/i, '');
 
 /** Merges the files one after the other; returns the reports (with the file to open). */
 export async function mergePhpr(proj: Project, files: string[], mode: string, prefix: string, save = false) {
@@ -61,7 +61,11 @@ export default function PhprMergeDialog({ onClose }: { onClose: () => void }) {
     const f = await call<string[]>('dialog:files', 'Progetti .phpr da unire', [{ name: 'Progetto .phpr', extensions: ['phpr'] }]);
     if (f.length) { setFiles([...files, ...f.filter((x) => !files.includes(x))]); if (!prefix && f.length === 1) setPrefix(base(f[0])); }
   };
-  const go = () => run(`Unione di ${files.length} progett${files.length === 1 ? 'o' : 'i'} .phpr…`, async () => {
+  const pickDir = async () => {
+    const d = await call<string | null>('dialog:dir', 'Cartella di un progetto MiB-Crude da unire');
+    if (d && !files.includes(d)) { setFiles([...files, d]); if (!prefix && !files.length) setPrefix(base(d)); }
+  };
+  const go = () => run(`Unione di ${files.length} progett${files.length === 1 ? 'o' : 'i'}…`, async () => {
     const r = await mergePhpr(p, files, mode, prefix);
     replaceProject(r.proj);
     useStore.getState().set({ secrets: await call<Secrets>('secrets:get') });
@@ -69,12 +73,12 @@ export default function PhprMergeDialog({ onClose }: { onClose: () => void }) {
   });
   if (reports) return <MergeReports reports={reports} onClose={onClose} />;
   return (
-    <Modal wide title="Unisci progetti .phpr a questo progetto" onClose={onClose}
+    <Modal wide title="Unisci progetti a questo progetto" onClose={onClose}
       footer={<><span className="grow" /><Btn onClick={onClose}>Annulla</Btn><Btn kind="primary" icon="box-arrow-in-down" disabled={!files.length} onClick={go}>Unisci</Btn></>}>
-      <p className="help">Ogni file .phpr viene convertito e aggiunto a questo progetto, per farne un'unica applicazione: le connessioni allo stesso database diventano una sola, le voci di menu finiscono sotto un'intestazione con il nome del progetto, gruppi e permessi si sommano. Niente del progetto viene sovrascritto: nomi già usati vengono condivisi o rinominati e tutto è nel rapporto. Si può annullare con Ctrl+Z finché non salvi.</p>
-      <Row label="File .phpr"><span className="inline wrap">
-        {files.map((f) => <span key={f} className="chip"><I n="file-earmark-code" /> {base(f)} <button type="button" className="btn ghost sm" onClick={() => setFiles(files.filter((x) => x !== f))}><I n="x" /></button></span>)}
-        <Btn icon="plus-lg" onClick={pick}>Aggiungi file</Btn></span></Row>
+      <p className="help">Ogni progetto (file .phpr o cartella di un progetto MiB-Crude) viene aggiunto a questo progetto, per farne un'unica applicazione: le connessioni allo stesso database diventano una sola, le voci di menu finiscono sotto un'intestazione con il nome del progetto, gruppi e permessi si sommano. Niente del progetto viene sovrascritto: nomi già usati vengono condivisi o rinominati e tutto è nel rapporto. Si può annullare con Ctrl+Z finché non salvi.</p>
+      <Row label="Progetti"><span className="inline wrap">
+        {files.map((f) => <span key={f} className="chip"><I n={/\.phpr$/i.test(f) ? 'file-earmark-code' : 'folder'} /> {base(f)} <button type="button" className="btn ghost sm" onClick={() => setFiles(files.filter((x) => x !== f))}><I n="x" /></button></span>)}
+        <Btn icon="plus-lg" onClick={pick}>Aggiungi file .phpr</Btn><Btn icon="folder-plus" onClick={pickDir}>Aggiungi progetto MiB-Crude</Btn></span></Row>
       <Row label="Tabelle con lo stesso nome"><Select value={mode} options={TABLE_MODES} onChange={setMode} /></Row>
       {mode !== 'reuse' && <Row label="Prefisso" hint={files.length > 1 ? 'Con più file il prefisso è il nome di ciascun progetto' : 'Aggiunto al nome delle tabelle rinominate'}>
         <Text value={files.length > 1 ? '' : prefix} onChange={(v) => setPrefix(v.replace(/[^A-Za-z0-9_]/g, '_'))} placeholder={files.length > 1 ? 'nome del progetto' : ''} /></Row>}

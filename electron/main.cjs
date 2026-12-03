@@ -125,16 +125,25 @@ handle('import:phpr', async (file, parentDir) => {
   try { await git.init(dir); } catch { /* git optional */ }
   return { proj: r.proj, report: r.report, reportFile: path.join(dir, 'import-phpr', 'REPORT.md') };
 });
-// Another .phpr merged into the project (one application from several .phpr projects): imported in a
-// temporary folder, merged in memory, files copied; opts.save writes the project too (import from Welcome).
+// Another project merged into the project (one application from several projects): a .phpr file is imported
+// in a temporary folder, a MiB-Crude project folder is loaded as it is; merged in memory, files copied;
+// opts.save writes the project too (import from Welcome).
 handle('import:phprMerge', async (proj, file, opts = {}) => {
   const { importPhpr } = require('../core/phpr-import.cjs');
   const M = require('../core/merge.cjs');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-merge-'));
+  const native = fs.statSync(file).isDirectory();
+  if (native && path.resolve(file) === path.resolve(proj.dir)) throw new Error('Un progetto non può essere unito a se stesso');
+  const tmp = native ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'mc-merge-'));
   try {
-    const label = opts.label || path.basename(file, '.phpr');
-    await importPhpr(file, path.join(tmp, 'p'), { name: label });
-    const src = P.loadProject(path.join(tmp, 'p'));
+    let src, label;
+    if (native) {
+      src = P.loadProject(file);
+      label = opts.label || (src.project && src.project.name) || path.basename(file);
+    } else {
+      label = opts.label || path.basename(file, '.phpr');
+      await importPhpr(file, path.join(tmp, 'p'), { name: label });
+      src = P.loadProject(path.join(tmp, 'p'));
+    }
     const r = M.mergeProjects(proj, src, { ...opts, label, secrets: (P.readSecrets(src.dir).connections || {}) });
     r.proj.dir = proj.dir;
     const reportFile = M.copyFiles(src.dir, proj.dir, label, r.report);
@@ -145,7 +154,7 @@ handle('import:phprMerge', async (proj, file, opts = {}) => {
     if (opts.save) P.saveProject(r.proj);
     return { proj: r.proj, report: r.report, reportFile };
   } finally {
-    fs.rmSync(tmp, { recursive: true, force: true }); // the import holds database passwords
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); // the import holds database passwords
   }
 });
 handle('dialog:files', async (title, filters) => {

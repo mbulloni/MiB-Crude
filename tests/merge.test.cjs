@@ -112,3 +112,33 @@ test('merge: files of custom/ and public/ copied, existing ones kept, conflicts 
   assert.strictEqual(fs.readFileSync(path.join(dst, 'import-phpr/Old_app/eventi-in-conflitto/_global/AfterAppInit.php'), 'utf8'), '$a = 1;');
   assert.match(fs.readFileSync(file, 'utf8'), /eventi globali: AfterAppInit/);
 });
+
+test('merge: several MiB-Crude projects from their folders, one after the other', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-merge-'));
+  const a = make(dir, 'a', { id: 'main', driver: 'sqlite', file: 'a.db' });
+  a.tables.push(table('clients', 'main', 'clients'));
+  P.saveProject(a);
+  const mk = (name, db, tbl) => {
+    const p = make(dir, name, { id: 'c_' + name, driver: 'sqlite', file: db });
+    p.tables.push(table(tbl, 'c_' + name, tbl));
+    p.menu.items = [{ type: 'table', table: tbl, page: 'list' }];
+    fs.mkdirSync(path.join(p.dir, 'public'), { recursive: true });
+    fs.writeFileSync(path.join(p.dir, 'public', name + '.txt'), name);
+    P.saveProject(p);
+    return p.dir;
+  };
+  const dirs = [mk('b', 'b.db', 'orders'), mk('c', 'c.db', 'clients')];
+  let cur = P.loadProject(a.dir);
+  for (const d of dirs) {
+    const src = P.loadProject(d);
+    const label = src.project.name;
+    const r = M.mergeProjects(cur, src, { label });
+    r.proj.dir = a.dir;
+    M.copyFiles(src.dir, a.dir, label, r.report);
+    cur = r.proj;
+  }
+  assert.deepStrictEqual(cur.tables.map((t) => t.name).sort(), ['c_clients', 'clients', 'orders'].sort());
+  assert.strictEqual(cur.connections.length, 3);
+  assert.ok(fs.existsSync(path.join(a.dir, 'public/b.txt')) && fs.existsSync(path.join(a.dir, 'public/c.txt')));
+  assert.ok(fs.existsSync(path.join(a.dir, 'import-phpr/b/UNIONE.md')));
+});

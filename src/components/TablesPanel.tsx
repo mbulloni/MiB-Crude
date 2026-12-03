@@ -606,7 +606,7 @@ export default function TablesPanel() {
     </div>
   );
 
-  if (!p.connections.length) return <div className="panel"><Empty icon="database-add" title="Prima aggiungi una connessione"><Btn kind="primary" onClick={() => setDlg({ kind: 'conn' })}>Aggiungi connessione</Btn> <Btn icon="file-earmark-plus" onClick={() => setMerging(true)}>Unisci .phpr</Btn></Empty>
+  if (!p.connections.length) return <div className="panel"><Empty icon="database-add" title="Prima aggiungi una connessione"><Btn kind="primary" onClick={() => setDlg({ kind: 'conn' })}>Aggiungi connessione</Btn> <Btn icon="file-earmark-plus" onClick={() => setMerging(true)}>Unisci progetti</Btn></Empty>
     {dlg?.kind === 'conn' && <ConnectionDialog initial={null} onClose={() => setDlg(null)} />}{merging && <PhprMergeDialog onClose={() => setMerging(false)} />}</div>;
 
   return (
@@ -620,7 +620,7 @@ export default function TablesPanel() {
           ['diagram-3', `${p.tables.reduce((n, t) => n + t.details.length, 0)} relazioni`],
           ['database', `${p.connections.length} connessioni`],
         ]}
-        actions={<><Btn icon="file-earmark-plus" title="Unisci a questo progetto le tabelle, il menu, i permessi e gli eventi di altri progetti .phpr" onClick={() => setMerging(true)}>Unisci .phpr</Btn><Btn icon="box-arrow-in-down" onClick={doImport}>Importa tabelle</Btn><Btn kind="primary" icon="plus-square" onClick={() => setDlg({ kind: 'structure', conn: p.project.defaultConnection, table: null })}>Crea tabella</Btn></>} />
+        actions={<><Btn icon="file-earmark-plus" title="Unisci a questo progetto le tabelle, il menu, i permessi e gli eventi di altri progetti (.phpr o MiB-Crude)" onClick={() => setMerging(true)}>Unisci progetti</Btn><Btn icon="box-arrow-in-down" onClick={doImport}>Importa tabelle</Btn><Btn kind="primary" icon="plus-square" onClick={() => setDlg({ kind: 'structure', conn: p.project.defaultConnection, table: null })}>Crea tabella</Btn></>} />
       <div className="ds-toolbar">
         <span className="ds-group">Nuova origine</span>
         <Btn small icon="code-square" onClick={() => setDlg({ kind: 'sql', conn: p.project.defaultConnection })}>Query SQL</Btn>

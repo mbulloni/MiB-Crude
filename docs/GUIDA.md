@@ -344,7 +344,7 @@ Gli eventi funzionano senza riscriverli grazie allo strato di compatibilità (`D
 Due modi:
 
 - nella schermata iniziale, *Importa progetto .phpr › Altri .phpr da unire*: il primo file crea il progetto, gli altri vengono uniti;
-- con un progetto aperto, *Tabelle e query › Unisci .phpr* (anche più file insieme). L'unione si annulla con Ctrl+Z finché non si salva.
+- con un progetto aperto, *Tabelle e query › Unisci progetti* (anche più file insieme): *Aggiungi file .phpr* oppure *Aggiungi progetto MiB-Crude* per scegliere la cartella di un altro progetto MiB-Crude, anche mescolati. La cartella sorgente non viene modificata: tabelle, menu, permessi, eventi, `custom/` e `public/` vengono copiati nel progetto aperto. L'unione si annulla con Ctrl+Z finché non si salva.
 
 Regole dell'unione (niente del progetto viene sovrascritto):
 
