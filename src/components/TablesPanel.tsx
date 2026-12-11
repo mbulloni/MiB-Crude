@@ -3,7 +3,7 @@
 // Right: diagram of the project tables with master/detail relations. Context menu on every item.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../api';
-import { replaceProject, run, toast, update, useStore } from '../store';
+import { replaceProject, run, saveSecrets, toast, update, useStore } from '../store';
 import type { Project, RestPaging, Table } from '../types';
 import { dialectOf } from '../dialect';
 import CodeEditor from './CodeEditor';
@@ -143,6 +143,57 @@ function RelationDialog({ onClose, master: m0 }: { onClose: () => void; master?:
       <Row label="Campo master"><Select value={mk} options={[['', '—'], ...fieldsOf(master)]} onChange={setMk} /></Row>
       <Row label="Tabella dettaglio"><Select value={detail} options={p.tables.filter((t) => t.name !== master).map((t) => [t.name, t.name] as [string, string])} onChange={setDetail} /></Row>
       <Row label="Campo dettaglio"><Select value={dk} options={[['', '—'], ...fieldsOf(detail)]} onChange={setDk} /></Row>
+    </Modal>
+  );
+}
+
+/** Moves database tables to another database of the same server; the project's tables follow (connection, lookups). */
+function MoveDialog({ conn, names, onClose, onDone }: { conn: string; names: string[]; onClose: () => void; onDone: () => void }) {
+  const p = useStore((s) => s.proj)!;
+  const secrets = useStore((s) => s.secrets);
+  const c0 = p.connections.find((c) => c.id === conn)!;
+  const [dbs, setDbs] = useState<string[]>([]);
+  const [tgt, setTgt] = useState('');
+  useEffect(() => { call<string[]>('db:databases', p, conn).then((r) => setDbs(r.filter((d) => d !== c0.database)), (e) => toast(e.message, 'err')); }, []);
+  const used = p.tables.filter((t) => t.connection === conn && t.source.type === 'sql');
+  const go = () => run('Spostamento tabelle…', async () => {
+    await call('db:moveTables', p, conn, names, tgt);
+    // the project follows the tables: a connection on the target database (cloned from this one when there is none)
+    const same = (x: typeof c0) => x.driver === 'mysql' && x.host === c0.host && String(x.port) === String(c0.port) && x.user === c0.user;
+    let target = p.connections.find((x) => same(x) && x.database === tgt);
+    let created = false;
+    if (!target) {
+      let id = slug(`${conn}_${tgt}`) || `${conn}_2`;
+      for (let n = 2; p.connections.some((x) => x.id === id); n++) id = `${slug(`${conn}_${tgt}`)}_${n}`;
+      target = { ...c0, id, name: `${c0.name} · ${tgt}`, database: tgt };
+      created = true;
+    }
+    const tid = target.id;
+    update((d) => {
+      if (created) d.connections.push(target!);
+      const moved = new Set(names);
+      const before = Object.fromEntries(d.tables.map((t) => [t.name, t.connection]));
+      for (const t of d.tables) {
+        if (t.connection === conn && t.source.type === 'table' && moved.has(t.source.table || t.name)) t.connection = tid;
+      }
+      // a lookup that read a moved table through the old connection now reads it through the new one
+      for (const t of d.tables) for (const f of t.fields) {
+        const lk = f.editAs?.lookup;
+        if (lk && lk.kind === 'table' && lk.table && moved.has(lk.table) && (lk.connection || before[t.name]) === conn) lk.connection = tid;
+      }
+    });
+    if (created) await saveSecrets({ connections: { ...(secrets.connections || {}), [tid]: (secrets.connections || {})[conn] || '' } });
+    toast(`${names.length} tabelle spostate in ${tgt}`, 'ok');
+    onDone();
+    onClose();
+  });
+  return (
+    <Modal title={`Sposta ${names.length === 1 ? `"${names[0]}"` : `${names.length} tabelle`} in un altro database`} onClose={onClose}
+      footer={<><span className="grow" /><Btn onClick={onClose}>Annulla</Btn><Btn kind="primary" icon="arrow-left-right" disabled={!tgt} onClick={go}>Sposta</Btn></>}>
+      <Row label="Da"><Text value={c0.database || ''} onChange={() => {}} mono /></Row>
+      <Row label="A"><Select value={tgt} onChange={setTgt} options={[['', '— scegli il database —'], ...dbs.map((d) => [d, d] as [string, string])]} /></Row>
+      <div className="muted" style={{ marginTop: 8 }}>{names.join(', ')}</div>
+      <p className="muted">Le tabelle passano al database di destinazione senza copiare i dati (RENAME TABLE, atomico); i trigger le seguono. Le tabelle del progetto passano a una connessione sul database di destinazione (creata da questa se manca), con le ricerche che le usano.{used.length ? ` Attenzione: le ${used.length} query SQL / viste unite del progetto che le nominano senza il nome del database vanno aggiornate a mano.` : ''}</p>
     </Modal>
   );
 }
@@ -415,7 +466,7 @@ export default function TablesPanel() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<Menu>(null);
   const [merging, setMerging] = useState(false);
-  const [dlg, setDlg] = useState<null | { pre?: JoinPre; kind: 'sql' | 'proc' | 'data' | 'structure' | 'advanced' | 'relation' | 'join' | 'script' | 'conn' | 'template' | 'rest'; conn?: string; table?: string | null; t?: Table; src?: DataSource }>(null);
+  const [dlg, setDlg] = useState<null | { pre?: JoinPre; kind: 'sql' | 'proc' | 'data' | 'structure' | 'advanced' | 'relation' | 'join' | 'script' | 'conn' | 'template' | 'rest' | 'move'; conn?: string; names?: string[]; table?: string | null; t?: Table; src?: DataSource }>(null);
 
   const load = (connId: string) => call<DbTable[]>('db:tables', p, connId).then((r) => setDbt((x) => ({ ...x, [connId]: r }))).catch((e) => toast(`${connId}: ${e.message}`, 'err'));
   useEffect(() => { p.connections.forEach((c) => load(c.id)); }, [p.connections.length]);
@@ -445,6 +496,22 @@ export default function TablesPanel() {
     load(connId);
     toast(`Tabella ${name} eliminata`, 'ok');
   });
+  const isMysql = (connId: string) => p.connections.find((c) => c.id === connId)?.driver === 'mysql';
+  const renameDatabase = async (connId: string) => {
+    const conn = p.connections.find((c) => c.id === connId)!;
+    if (!conn.database) return toast('La connessione non ha un database', 'err');
+    const name = await ask(`Nuovo nome del database "${conn.database}"`, conn.database);
+    if (!name || name === conn.database) return;
+    if (!confirm(`Rinominare il database "${conn.database}" in "${name}"?\n\nLe tabelle passano al nuovo database senza copiare i dati; viste, routine, eventi e trigger vengono ricreati e il vecchio database viene eliminato solo se tutto riesce.\nLe applicazioni e gli utenti che usano il vecchio nome, e i permessi assegnati al database, vanno aggiornati a mano.`)) return;
+    run('Rinomina del database…', async () => {
+      const r = await call<{ tables: number; objects: number; skipped: { kind: string; name: string; message: string }[]; dropped: boolean }>('db:renameDb', p, connId, name);
+      // the connections of the project that point at the same database follow it
+      update((d) => { for (const c of d.connections) if (c.driver === 'mysql' && c.host === conn.host && String(c.port) === String(conn.port) && c.database === conn.database) c.database = name; });
+      p.connections.forEach((c) => load(c.id));
+      if (r.dropped) toast(`Database rinominato in ${name}: ${r.tables} tabelle spostate`, 'ok');
+      else toast(`Tabelle spostate in ${name}, ma ${r.skipped.length} oggetti non sono stati ricreati; ${conn.database} è stato lasciato com'è:\n${r.skipped.slice(0, 6).map((x) => `${x.kind} ${x.name}: ${x.message}`).join('\n')}`, 'err', 12000);
+    });
+  };
   const sync = () => run('Sincronizzazione con il database…', async () => {
     let cur = useStore.getState().proj!;
     const changes: string[] = [];
@@ -535,6 +602,7 @@ export default function TablesPanel() {
       ['gear', 'Apri impostazioni', () => goTable(t.name)],
       ['table', 'Visualizza dati', () => openData(t)],
       ...(t.source.type === 'table' ? [['pencil-square', 'Modifica struttura tabella', () => setDlg({ kind: 'structure', conn: t.connection, table: baseOf(t) })] as [string, string, () => void]] : []),
+      ...(t.source.type === 'table' && isMysql(t.connection) ? [['arrow-left-right', names.length > 1 ? `Sposta ${names.length} tabelle in un altro database…` : 'Sposta in un altro database…', () => setDlg({ kind: 'move', conn: t.connection, names: names.map((n) => p.tables.find((x) => x.name === n)).filter((x) => x && x.source.type === 'table').map((x) => baseOf(x!)) })] as [string, string, () => void]] : []),
       ['window-stack', 'Crea vista personalizzata', () => customView(t)],
       ...(isView ? [['copy', 'Copia', () => customView(t)] as [string, string, () => void]] : []),
       ['sliders', 'Impostazioni avanzate', () => setDlg({ kind: 'advanced', t })],
@@ -565,6 +633,7 @@ export default function TablesPanel() {
       ['table', 'Visualizza dati', () => openData(null, connId, name)],
       ['box-arrow-in-right', 'Aggiungi al progetto', () => addToProject(connId, [name])],
       ['pencil-square', 'Modifica struttura tabella', () => setDlg({ kind: 'structure', conn: connId, table: name })],
+      ...(isMysql(connId) ? [['arrow-left-right', 'Sposta in un altro database…', () => setDlg({ kind: 'move', conn: connId, names: multi.size > 1 && multi.has(name) ? [...multi] : [name] })] as [string, string, () => void]] : []),
       '-',
       ['trash', 'Elimina tabella dal database', () => dropTable(connId, name)],
     ] });
@@ -579,6 +648,7 @@ export default function TablesPanel() {
       ['file-earmark-code', 'Crea script SQL', () => setDlg({ kind: 'script', conn: connId })],
       ['arrow-repeat', 'Sincronizza database', sync],
       ['arrow-clockwise', 'Ricarica elenco tabelle', () => load(connId)],
+      ...(isMysql(connId) ? [['pencil-square', 'Rinomina database…', () => renameDatabase(connId)] as [string, string, () => void]] : []),
     ] });
   };
   const pick = (e: React.MouseEvent, name: string) => {
@@ -710,6 +780,7 @@ export default function TablesPanel() {
         if (created && add) addToProject(dlg.conn!, [name]);
         else if (p.tables.some((t) => t.name === name)) run('Aggiornamento…', async () => { const r = await call('wizard:refresh', useStore.getState().proj, name); setProj(r.proj, p.dir); });
       }} />}
+      {dlg?.kind === 'move' && <MoveDialog conn={dlg.conn!} names={dlg.names || []} onClose={() => setDlg(null)} onDone={() => p.connections.forEach((c) => load(c.id))} />}
       {dlg?.kind === 'advanced' && dlg.t && <AdvancedDialog t={dlg.t} onClose={() => setDlg(null)} />}
       {dlg?.kind === 'join' && <JoinViewDialog t={dlg.t} pre={dlg.pre} onClose={() => setDlg(null)} />}
       {dlg?.kind === 'relation' && <RelationDialog master={dlg.table || undefined} onClose={() => setDlg(null)} />}

@@ -4,18 +4,29 @@ $cfg = $app->config;
 $pack = \MiB\Theme::pack($app);
 $variant = isset($pack['options']['variant']) ? $pack['options']['variant'] : '';
 $horizontal = strpos($variant, 'horizontal') === 0;
-$menuHtml = function ($items) use ($horizontal) {
+// Items of a group: links, and nested groups as collapsible lists (headers and separators have no place inside a group).
+$subHtml = function ($items) use (&$subHtml) {
+    $out = '';
+    foreach ($items as $s) {
+        if ($s['kind'] === 'link') {
+            $out .= '<li' . (!empty($s['active']) ? ' class="active"' : '') . '><a href="' . h($s['url']) . '"' . (!empty($s['newWindow']) ? ' target="_blank"' : '') . '>' . h($s['label']) . '</a></li>';
+        } elseif ($s['kind'] === 'group') {
+            $open = !empty($s['active']);
+            $out .= '<li' . ($open ? ' class="active"' : '') . '><a href="#' . h($s['id']) . '" data-bs-toggle="collapse" aria-expanded="' . ($open ? 'true' : 'false') . '" class="dropdown-toggle mc-subgroup">'
+                . h($s['label']) . '<i class="bi bi-chevron-right mc-chevron ms-auto"></i></a>'
+                . '<ul class="collapse list-unstyled sub-submenu' . ($open ? ' show' : '') . '" id="' . h($s['id']) . '">' . $subHtml($s['items']) . '</ul></li>';
+        }
+    }
+    return $out;
+};
+$menuHtml = function ($items) use ($horizontal, $subHtml) {
     $out = '';
     foreach ($items as $it) {
         $icon = '<i class="bi bi-' . h(!empty($it['icon']) ? $it['icon'] : 'dot') . '"></i>';
         if ($it['kind'] === 'separator') $out .= '<li class="menu menu-heading"><div class="heading"><span>&nbsp;</span></div></li>';
         elseif ($it['kind'] === 'header') $out .= '<li class="menu menu-heading"><div class="heading"><span>' . h($it['label']) . '</span></div></li>';
         elseif ($it['kind'] === 'group') {
-            $sub = '';
-            foreach ($it['items'] as $s) {
-                if ($s['kind'] !== 'link') continue;
-                $sub .= '<li' . (!empty($s['active']) ? ' class="active"' : '') . '><a href="' . h($s['url']) . '"' . (!empty($s['newWindow']) ? ' target="_blank"' : '') . '>' . h($s['label']) . '</a></li>';
-            }
+            $sub = $subHtml($it['items']);
             $open = !empty($it['active']);
             // Horizontal variants open groups as dropdowns, vertical ones as accordions.
             $out .= '<li class="menu' . ($open ? ' active' : '') . '"><a href="#' . h($it['id']) . '" data-bs-toggle="' . ($horizontal ? 'dropdown' : 'collapse') . '" aria-expanded="' . ($open && !$horizontal ? 'true' : 'false') . '" class="dropdown-toggle">'

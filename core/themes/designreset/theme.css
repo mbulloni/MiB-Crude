@@ -2,6 +2,9 @@
 .mc-designreset #sidebar ul.menu-categories li.menu > .dropdown-toggle > div:first-child { display: flex; align-items: center; }
 .mc-designreset #sidebar ul.menu-categories li.menu > .dropdown-toggle i.bi { font-size: 18px; width: 22px; margin-right: 12px; }
 .mc-designreset #sidebar ul.menu-categories li.menu > .dropdown-toggle[aria-expanded="true"] .mc-chevron { transform: rotate(90deg); }
+.mc-designreset #sidebar .submenu a.mc-subgroup { display: flex; align-items: center; }
+.mc-designreset #sidebar .submenu a.mc-subgroup[aria-expanded="true"] .mc-chevron { transform: rotate(90deg); }
+.mc-designreset #sidebar .sub-submenu { padding-left: 14px; }
 .mc-designreset .mc-chevron { transition: transform .2s; font-size: 12px; }
 .mc-designreset .header.navbar { display: flex; align-items: center; gap: 12px; }
 .mc-designreset .mc-dr-title { font-weight: 600; font-size: 16px; }

@@ -1,0 +1,87 @@
+/* MiB look: soft (neumorphic) surfaces, pill buttons, light and dark. Reference: misa.ideainthebox.com.
+   Loaded only for the MiB theme (adapter flavor 'mib'), on top of the Cork template CSS. */
+.mc-mib { --mb-bg: #e9eaec; --mb-text: #17181b; --mb-soft: #55585f; --mb-faint: #6c6f77; --mb-line: rgba(20, 22, 30, .09);
+  --mb-accent: #1f55c9; --mb-hi: #fff; --mb-lo: rgba(150, 154, 166, .45); --mb-ink: #0d0e10; --mb-on-ink: #fff; --mb-gold: #ffd166; --mb-gold-ink: #241238;
+  --mb-up: -8px -8px 18px var(--mb-hi), 9px 9px 22px var(--mb-lo); --mb-up-s: -4px -4px 9px var(--mb-hi), 4px 4px 11px var(--mb-lo);
+  --mb-in: inset 5px 5px 12px var(--mb-lo), inset -5px -5px 12px var(--mb-hi);
+  --bs-primary: var(--mb-accent); --bs-primary-rgb: 31, 85, 201; --bs-body-bg: var(--mb-bg); --bs-body-color: var(--mb-text); --bs-border-color: var(--mb-line);
+  --bs-link-color: var(--mb-accent); --bs-link-hover-color: var(--mb-accent);
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif; background: var(--mb-bg); color: var(--mb-text); }
+body.dark.mc-mib { --mb-bg: #1d1e22; --mb-text: #eceef2; --mb-soft: #b3b7c0; --mb-faint: #8e929b; --mb-line: rgba(255, 255, 255, .08);
+  --mb-accent: #8db2ff; --mb-hi: rgba(255, 255, 255, .055); --mb-lo: rgba(0, 0, 0, .55); --mb-ink: #f1f2f4; --mb-on-ink: #101114;
+  --bs-primary-rgb: 141, 178, 255; }
+
+/* surfaces (Cork paints body, header-container and sidebar-wrapper itself, in light and dark) */
+body.mc-mib, body.dark.mc-mib { background: var(--mb-bg); color: var(--mb-text); }
+body.mc-mib .header-container, body.dark.mc-mib .header-container { background: color-mix(in srgb, var(--mb-bg) 88%, transparent) !important; backdrop-filter: blur(12px); box-shadow: none !important; border-bottom: 1px solid var(--mb-line); }
+body.mc-mib .header-container .header.navbar, body.dark.mc-mib .header-container .header.navbar { border-bottom: 0; background: transparent !important; box-shadow: none !important; }
+body.mc-mib .sidebar-wrapper, body.dark.mc-mib .sidebar-wrapper { background: var(--mb-bg) !important; box-shadow: 6px 0 18px -10px var(--mb-lo); }
+.mc-mib #content, .mc-mib .main-container, .mc-mib .main-content, .mc-mib .layout-px-spacing { background: var(--mb-bg); }
+.mc-mib .header-container .header.navbar { background: color-mix(in srgb, var(--mb-bg) 88%, transparent); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--mb-line); box-shadow: none; }
+.mc-mib .sidebar-wrapper, .mc-mib #sidebar { background: var(--mb-bg); border-right: 0; box-shadow: 6px 0 18px -10px var(--mb-lo); }
+.mc-mib .footer-wrapper { background: transparent; color: var(--mb-faint); }
+.mc-mib h1, .mc-mib h2, .mc-mib h3, .mc-mib h4, .mc-mib h5, .mc-mib h6 { color: var(--mb-text); letter-spacing: -.03em; }
+.mc-mib h1.h4 { font-weight: 300; font-size: 1.6rem; }
+.mc-mib .text-muted, .mc-mib .help { color: var(--mb-faint) !important; }
+
+/* menu: items are soft pills, the active one is pressed in */
+.mc-mib #sidebar ul.menu-categories li.menu > .dropdown-toggle { border-radius: 999px; margin: 3px 12px; padding: 10px 16px; color: var(--mb-soft); background: transparent; }
+.mc-mib #sidebar ul.menu-categories li.menu > .dropdown-toggle:hover { color: var(--mb-text); box-shadow: var(--mb-up-s); }
+.mc-mib #sidebar ul.menu-categories li.menu.active > .dropdown-toggle,
+.mc-mib #sidebar ul.menu-categories li.menu > .dropdown-toggle[aria-expanded="true"] { color: var(--mb-accent); background: var(--mb-bg); box-shadow: var(--mb-in); }
+.mc-mib #sidebar ul.menu-categories li.menu.menu-heading .heading { color: var(--mb-faint); }
+.mc-mib #sidebar ul.submenu > li a { color: var(--mb-soft); }
+.mc-mib #sidebar ul.submenu > li.active a, .mc-mib #sidebar ul.submenu > li a:hover { color: var(--mb-accent); }
+.mc-mib #sidebar .theme-brand .theme-text a { color: var(--mb-text); font-weight: 300; letter-spacing: -.03em; }
+
+/* cards and widgets: raised */
+.mc-mib .card { background: var(--mb-bg); border: 0; border-radius: 28px; box-shadow: var(--mb-up); color: var(--mb-text); }
+.mc-mib .card-header { background: transparent; border-bottom: 1px solid var(--mb-line); }
+.mc-mib .card-footer { background: transparent; border-top: 1px solid var(--mb-line); }
+.mc-mib .modal-content, .mc-mib .dropdown-menu { background: var(--mb-bg); border: 0; border-radius: 22px; box-shadow: var(--mb-up); color: var(--mb-text); }
+.mc-mib .dropdown-item { border-radius: 999px; color: var(--mb-soft); }
+.mc-mib .dropdown-item:hover, .mc-mib .dropdown-item:focus { background: transparent; color: var(--mb-accent); box-shadow: var(--mb-in); }
+.mc-mib .alert { border: 0; border-radius: 18px; box-shadow: var(--mb-up-s); background: var(--mb-bg); color: var(--mb-text); }
+
+/* buttons: pills; primary = ink (dark in light mode, light in dark mode), hover lifts, active presses in */
+.mc-mib .btn { border: 0; border-radius: 999px; padding: .55rem 1.3rem; font-weight: 600; background: var(--mb-bg); color: var(--mb-text); box-shadow: var(--mb-up-s); transition: box-shadow .15s; }
+.mc-mib .btn:hover { box-shadow: var(--mb-up); color: var(--mb-text); }
+.mc-mib .btn:active, .mc-mib .btn.active { box-shadow: var(--mb-in); }
+.mc-mib .btn-sm { padding: .3rem .9rem; }
+.mc-mib .btn-primary, .mc-mib .btn-success { background: var(--mb-ink); color: var(--mb-on-ink); }
+.mc-mib .btn-primary:hover, .mc-mib .btn-success:hover { background: var(--mb-ink); color: var(--mb-on-ink); }
+.mc-mib .btn-warning { background: var(--mb-gold); color: var(--mb-gold-ink); }
+.mc-mib .btn-danger { color: #c0303a; }
+.mc-mib .btn-link, .mc-mib .mc-col-actions .btn-link { background: transparent; box-shadow: none; color: var(--mb-accent); }
+.mc-mib .btn-close { box-shadow: none; }
+
+/* form controls: sunken */
+.mc-mib .form-control, .mc-mib .form-select { background: var(--mb-bg); color: var(--mb-text); border: 0; border-radius: 999px; padding: .6rem 1.1rem; box-shadow: var(--mb-in); }
+.mc-mib textarea.form-control { border-radius: 22px; }
+.mc-mib .form-control:focus, .mc-mib .form-select:focus { background: var(--mb-bg); color: var(--mb-text); box-shadow: var(--mb-in), 0 0 0 2px color-mix(in srgb, var(--mb-accent) 45%, transparent); }
+.mc-mib .form-control::placeholder { color: var(--mb-faint); }
+.mc-mib .form-check-input { border: 0; background-color: var(--mb-bg); box-shadow: var(--mb-in); }
+.mc-mib .form-check-input:checked { background-color: var(--mb-accent); }
+.mc-mib label, .mc-mib .form-label { color: var(--mb-soft); }
+
+/* tables */
+.mc-mib .table { --bs-table-bg: transparent; --bs-table-color: var(--mb-text); --bs-table-border-color: var(--mb-line); color: var(--mb-text); }
+.mc-mib .table > :not(caption) > * > * { border-bottom-color: var(--mb-line); background: transparent; color: inherit; }
+.mc-mib .table thead th { color: var(--mb-faint); font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .06em; border-bottom: 1px solid var(--mb-line); }
+.mc-mib .table-hover > tbody > tr:hover > * { background: color-mix(in srgb, var(--mb-accent) 7%, transparent); color: inherit; }
+.mc-mib table.mc-grid a { color: var(--mb-accent); }
+
+/* pagination and badges: pills */
+.mc-mib .pagination { gap: 6px; }
+.mc-mib .page-link { border: 0; border-radius: 999px !important; background: var(--mb-bg); color: var(--mb-soft); box-shadow: var(--mb-up-s); min-width: 38px; text-align: center; }
+.mc-mib .page-item.active .page-link { background: var(--mb-ink); color: var(--mb-on-ink); box-shadow: var(--mb-in); }
+.mc-mib .page-item.disabled .page-link { box-shadow: none; opacity: .5; }
+.mc-mib .badge { border-radius: 999px; font-weight: 600; }
+.mc-mib .nav-tabs { border-bottom: 0; gap: 8px; }
+.mc-mib .nav-tabs .nav-link { border: 0; border-radius: 999px; color: var(--mb-soft); background: var(--mb-bg); box-shadow: var(--mb-up-s); }
+.mc-mib .nav-tabs .nav-link.active { color: var(--mb-accent); background: var(--mb-bg); box-shadow: var(--mb-in); }
+
+/* Cork brand strip and menu fade keep their own dark-blue paint */
+body.mc-mib .sidebar-wrapper .theme-brand, body.dark.mc-mib .sidebar-wrapper .theme-brand { background: var(--mb-bg) !important; box-shadow: none; border-bottom: 1px solid var(--mb-line); }
+body.mc-mib #sidebar .shadow-bottom, body.dark.mc-mib #sidebar .shadow-bottom { background: none !important; }

@@ -202,6 +202,16 @@ handle('db:test', async (conn, password) => {
   await W.withConnection(conn, password, async (c) => { await D.listTables(c, conn); });
   return { ms: Date.now() - started };
 });
+const MV = require('../core/movedb.cjs');
+// rename / move are MariaDB-MySQL only and act on the database of the connection
+const mysqlConn = (proj, connId) => {
+  const conn = connById(proj, connId);
+  if (conn.driver !== 'mysql') throw new Error('Disponibile solo per MariaDB / MySQL.');
+  return conn;
+};
+handle('db:databases', async (proj, connId) => { const conn = mysqlConn(proj, connId); return W.withConnection(conn, pwOf(connId), (c) => MV.listDatabases(c)); });
+handle('db:renameDb', async (proj, connId, newName) => { const conn = mysqlConn(proj, connId); return W.withConnection(conn, pwOf(connId), (c) => MV.renameDatabase(c, conn.database, newName)); });
+handle('db:moveTables', async (proj, connId, tables, tgt) => { const conn = mysqlConn(proj, connId); return W.withConnection(conn, pwOf(connId), (c) => MV.moveTables(c, conn.database, tables, tgt)); });
 handle('db:tables', async (proj, connId) => {
   const conn = connById(proj, connId);
   if (conn.driver === 'rest') return [];

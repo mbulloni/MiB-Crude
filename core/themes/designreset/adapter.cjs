@@ -20,11 +20,15 @@ module.exports = {
     const [, base, version] = pkg.match(/^([a-z]+)-v?([\d.]+)/i) || [null, pkg, ''];
     const name = base.charAt(0).toUpperCase() + base.slice(1) + (version ? ` ${version}` : '');
     const variants = fs.readdirSync(path.join(dir, 'layouts')).filter((v) => LABELS[v]).map((v) => ({ id: v, label: LABELS[v] }));
+    // MiB: own look (soft/neumorphic, from misa.ideainthebox.com) on the Cork vertical light layout
+    if (base.toLowerCase() === 'cork' && variants.some((v) => v.id === 'vertical-light-menu')) variants.push({ id: 'mib', label: 'MiB' });
     return { root: dir, name, slug: `${base.toLowerCase()}${version.split('.')[0]}`, variants };
   },
   // Equation packs get MiB-Crude's own Equation look (equation.css, chart style, widgets) on top of the template.
-  flavor(id, manifest) { return /^equation/i.test(id) || /^equation/i.test((manifest && manifest.name) || '') ? 'equation' : ''; },
+  flavor(id, manifest) { if (manifest && manifest.variant === 'mib') return 'mib'; return /^equation/i.test(id) || /^equation/i.test((manifest && manifest.name) || '') ? 'equation' : ''; },
   install(root, variant, dest) {
+    const mib = variant === 'mib';
+    if (mib) variant = 'vertical-light-menu';
     const { copy } = require('../index.cjs');
     const skip = (p) => !/\.(scss|map|md)$/.test(p);
     copy(path.join(root, 'src', 'bootstrap'), path.join(dest, 'src', 'bootstrap'), skip);
@@ -41,6 +45,7 @@ module.exports = {
       fonts: 'https://fonts.googleapis.com/css?family=Nunito:400,600,700',
       dark: { bodyClass: 'dark' },
       options: { variant },
+      ...(mib ? { name: 'MiB', variant: 'mib' } : {}),
     };
   },
 };

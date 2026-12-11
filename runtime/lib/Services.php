@@ -477,7 +477,8 @@ class Menu
             switch ($it['type']) {
                 case 'group':
                     $sub = self::tree($app, isset($it['items']) ? $it['items'] : []);
-                    if (!$sub) break;
+                    // headers and separators alone are no content: a group whose items were all hidden by permissions disappears
+                    if (!array_filter($sub, function ($s) { return $s['kind'] !== 'header' && $s['kind'] !== 'separator'; })) break;
                     $active = false;
                     foreach ($sub as $s) if (!empty($s['active'])) $active = true;
                     $out[] = ['kind' => 'group', 'label' => $label, 'icon' => $icon ?: 'folder', 'items' => $sub, 'active' => $active, 'id' => 'mg' . substr(md5(json_encode($it)), 0, 8)];
@@ -579,7 +580,7 @@ class Theme
         return $h;
     }
 
-    /** Own look of a template family ('equation'), '' otherwise. */
+    /** Own look of a template family ('equation', 'mib'), '' otherwise. */
     public static function flavor(App $app, $key = 'pack')
     {
         $pack = self::pack($app, $key);
@@ -589,7 +590,8 @@ class Theme
     /** Classes for <body> from the flavor of the theme (' mc-eq'). */
     public static function bodyClass(App $app, $key = 'pack')
     {
-        return self::flavor($app, $key) === 'equation' ? ' mc-eq' : '';
+        $f = self::flavor($app, $key);
+        return $f === 'equation' ? ' mc-eq' : ($f === 'mib' ? ' mc-mib' : '');
     }
 
     /** Attributes for <html>: dark mode handling of the theme. */
