@@ -64,8 +64,14 @@ class Pages
 
     public function page_home()
     {
-        $home = $this->app->setting('homePage');
-        if ($home && empty($_GET['menu'])) redirect($home);
+        $home = (string)$this->app->setting('homePage');
+        // the home page is a dashboard ("dashboard:<name>" in the setting, else the one named "home"): it is the page itself,
+        // also behind the Home entry and the logo, for those allowed to see it; the others get the cards of the tables
+        $dashboards = isset($this->app->config['dashboards']) ? $this->app->config['dashboards'] : [];
+        $asDashboard = strpos($home, 'dashboard:') === 0;
+        $name = $asDashboard ? substr($home, 10) : (isset($dashboards['home']) ? 'home' : '');
+        if ($name !== '' && isset($dashboards[$name]) && $this->app->security->can('dashboard:' . $name, 'S')) { (new Reports($this->app))->dashboard($name); return; }
+        if ($home !== '' && !$asDashboard && empty($_GET['menu'])) redirect($home);
         $cards = [];
         foreach ($this->app->config['tables'] as $name => $file) {
             if (!$this->app->security->can($name, 'S')) continue;

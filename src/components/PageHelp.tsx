@@ -48,6 +48,7 @@ export function PageWizard({ pages, onClose, onCreated }: { pages: boolean; onCl
   const [name, setName] = useState('');
   const [start, setStart] = useState('empty');
   const [table, setTable] = useState(p.tables[0]?.name || '');
+  const [asHome, setAsHome] = useState<boolean | null>(null); // null: yes for the «Pagina iniziale» starter
   const lang = p.project.defaultLanguage;
   const shownName = name || slug(title[lang] || '');
   const taken = p.dashboards.some((d) => d.name === shownName);
@@ -56,7 +57,8 @@ export function PageWizard({ pages, onClose, onCreated }: { pages: boolean; onCl
     if (!shownName || taken) return;
     const d: Dashboard = { name: shownName, title: Object.keys(title).length ? title : { [lang]: shownName }, items: [], ...(pages ? { page: true } : {}) };
     d.items = starterItems(start, p, table);
-    update((x) => { x.dashboards.push(d); });
+    const home = asHome ?? start === 'landing';
+    update((x) => { x.dashboards.push(d); if (home) x.project.settings.homePage = `dashboard:${shownName}`; });
     onCreated(shownName);
   };
   return <Modal wide title={`${pages ? 'Nuova pagina' : 'Nuova dashboard'} · passo ${step} di 2`} onClose={onClose}
@@ -74,6 +76,7 @@ export function PageWizard({ pages, onClose, onCreated }: { pages: boolean; onCl
         {STARTERS.map((s) => <button key={s.id} type="button" className={`nav-item ${start === s.id ? 'on' : ''}`} style={{ width: 200, textAlign: 'left', padding: 12, display: 'block' }} onClick={() => setStart(s.id)}>
           <I n={s.icon} /> <b>{s.name}</b><div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{s.desc}</div></button>)}
       </div>
+      <Row label="Home dell'app" hint="L'utente la vede all'avvio e quando preme «Home» o il logo; chi non ha il permesso su di essa vede le schede delle tabelle."><Check label="Usa questa pagina come pagina iniziale dell'app" value={asHome ?? start === 'landing'} onChange={setAsHome} /></Row>
       {st.needsTable && <Row label="Tabella"><Select value={table} options={p.tables.map((t) => [t.name, lbl(t.caption, t.name)] as [string, string])} onChange={setTable} /></Row>}
     </>}
   </Modal>;

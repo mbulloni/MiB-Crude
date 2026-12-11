@@ -81,7 +81,7 @@ export default function ProjectPanel() {
                 if (!x.languages.includes(x.defaultLanguage)) x.defaultLanguage = x.languages[0];
               })} />)}</span></Row>
             <Row label="Lingua predefinita"><Select value={m.defaultLanguage} options={m.languages} onChange={(v) => set((x) => { x.defaultLanguage = v; x.languages = [v, ...x.languages.filter((y) => y !== v)]; })} /></Row>
-            <Row label="Pagina iniziale" hint="URL relativo, es. index.php?p=dashboard&d=main. Vuoto: home con le tabelle."><Text value={st.homePage} onChange={(v) => set((x) => { x.settings.homePage = v; })} mono /></Row>
+            <Row label="Pagina iniziale" hint="Una dashboard (dashboard:nome, la imposta il procedimento di nuova pagina), oppure un URL relativo, es. index.php?p=list&t=orders. Vuoto: la dashboard chiamata «home» se esiste, altrimenti le schede delle tabelle."><Text value={st.homePage} onChange={(v) => set((x) => { x.settings.homePage = v; })} mono /></Row>
           </Section>
           <Section title="File caricati">
             <Row label="Cartella upload" hint="Relativa all'applicazione oppure assoluta (fuori dalla web root è più sicuro)."><Text value={st.uploadDir} onChange={(v) => set((x) => { x.settings.uploadDir = v; })} mono /></Row>
