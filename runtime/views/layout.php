@@ -3,23 +3,32 @@
 $cfg = $app->config;
 $theme = $cfg['theme'];
 $u = $app->security->user();
-$menuHtml = function ($items) use (&$menuHtml) {
+$sidebar = $theme['layout'] !== 'topbar';
+// Sidebar: groups are accordions, open only when they hold the current page. Top bar: groups are dropdowns.
+$menuHtml = function ($items, $depth = 0) use (&$menuHtml, $sidebar) {
     $out = '';
     foreach ($items as $it) {
         $icon = !empty($it['icon']) ? '<i class="bi bi-' . h($it['icon']) . ' me-2"></i>' : '';
-        if ($it['kind'] === 'separator') $out .= '<li><hr class="my-2"></li>';
-        elseif ($it['kind'] === 'header') $out .= '<li class="mc-menu-header">' . h($it['label']) . '</li>';
+        if ($it['kind'] === 'separator') $out .= '<li><hr class="my-2' . ($sidebar ? '' : ' dropdown-divider') . '"></li>';
+        elseif ($it['kind'] === 'header') $out .= '<li class="mc-menu-header' . (!$sidebar && $depth ? ' dropdown-header' : '') . '">' . h($it['label']) . '</li>';
         elseif ($it['kind'] === 'group') {
-            $out .= '<li class="nav-item"><a class="nav-link mc-group" data-bs-toggle="collapse" href="#' . h($it['id']) . '">' . $icon . h($it['label']) . '<i class="bi bi-chevron-down ms-auto small"></i></a>'
-                . '<ul class="nav flex-column collapse show ms-3" id="' . h($it['id']) . '">' . $menuHtml($it['items']) . '</ul></li>';
+            $open = !empty($it['active']);
+            if ($sidebar) {
+                $out .= '<li class="nav-item"><a class="nav-link mc-group' . ($open ? '' : ' collapsed') . '" data-bs-toggle="collapse" aria-expanded="' . ($open ? 'true' : 'false') . '" href="#' . h($it['id']) . '">' . $icon . h($it['label']) . '<i class="bi bi-chevron-down ms-auto small"></i></a>'
+                    . '<ul class="nav flex-column collapse' . ($open ? ' show' : '') . ' ms-3" id="' . h($it['id']) . '">' . $menuHtml($it['items'], $depth + 1) . '</ul></li>';
+            } elseif ($depth === 0) {
+                $out .= '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle' . ($open ? ' active' : '') . '" data-bs-toggle="dropdown" href="#" role="button">' . $icon . h($it['label']) . '</a>'
+                    . '<ul class="dropdown-menu" id="' . h($it['id']) . '">' . $menuHtml($it['items'], $depth + 1) . '</ul></li>';
+            } else { // a group inside a dropdown: its title, then its entries
+                $out .= '<li class="dropdown-header">' . h($it['label']) . '</li>' . $menuHtml($it['items'], $depth + 1);
+            }
         } else {
-            $out .= '<li class="nav-item"><a class="nav-link' . (!empty($it['active']) ? ' active' : '') . '" href="' . h($it['url']) . '"' . (!empty($it['newWindow']) ? ' target="_blank"' : '') . '>' . $icon . h($it['label']) . '</a></li>';
+            $out .= '<li class="nav-item"><a class="' . (!$sidebar && $depth ? 'dropdown-item' : 'nav-link') . (!empty($it['active']) ? ' active' : '') . '" href="' . h($it['url']) . '"' . (!empty($it['newWindow']) ? ' target="_blank"' : '') . '>' . $icon . h($it['label']) . '</a></li>';
         }
     }
     return $out;
 };
 $menu = \MiB\Regions::menu($app, $menuHtml(\MiB\Menu::tree($app)));
-$sidebar = $theme['layout'] !== 'topbar';
 ?><!doctype html>
 <html lang="<?= h($app->lang) ?>"<?= \MiB\Theme::htmlAttrs($app) ?>>
 <head>

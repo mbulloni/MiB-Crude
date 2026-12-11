@@ -490,7 +490,11 @@ class Menu
                     $out[] = ['kind' => 'header', 'label' => $label];
                     break;
                 case 'link':
-                    $out[] = ['kind' => 'link', 'label' => $label, 'icon' => $icon ?: 'link-45deg', 'url' => $it['url'], 'newWindow' => !empty($it['newWindow']), 'active' => false];
+                    // a link to a page of this application (index.php?p=ticket) is the current one on that page
+                    $q = [];
+                    if (!preg_match('~^[a-z][a-z0-9+.-]*:|^//~i', $it['url'])) parse_str((string)parse_url($it['url'], PHP_URL_QUERY), $q);
+                    $here = isset($q['p']) && $q['p'] === $app->page && (!isset($q['t']) || (isset($_GET['t']) && $_GET['t'] === $q['t']));
+                    $out[] = ['kind' => 'link', 'label' => $label, 'icon' => $icon ?: 'link-45deg', 'url' => $it['url'], 'newWindow' => !empty($it['newWindow']), 'active' => $here];
                     break;
                 case 'table':
                     if (!$app->hasTable($it['table']) || !$app->security->can($it['table'], 'S')) break;

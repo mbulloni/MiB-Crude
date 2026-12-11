@@ -115,3 +115,14 @@ test('a user with no right on the tables opens a ticket, follows it and answers'
   assert.strictEqual((await a.req('?p=list&t=hd_tickets')).status, 200);
   assert.match((await a.req('?p=list&t=hd_tickets')).text, /Stampante guasta|dt/);
 });
+
+test('menu groups are closed unless they hold the current page', { skip: !SQLITE && `${PHP} senza pdo_sqlite` }, async () => {
+  const a = client('DOM\\capo');
+  const home = (await a.req('?p=home&menu=1')).text;
+  assert.match(home, /mc-group collapsed/, 'the default layout has groups');
+  assert.doesNotMatch(home, /collapse show/, 'none is open on the home');
+  const tk = (await a.req('?p=ticket')).text;
+  assert.doesNotMatch(tk, /collapse show/, 'none is open on the ticket page');
+  assert.match(tk, /nav-link active" href="index\.php\?p=ticket"/, 'the entry of the page is the current one');
+  assert.match((await a.req('?p=list&t=hd_tickets')).text, /collapse show/, 'the group of the current table is open');
+});
