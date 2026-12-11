@@ -4,11 +4,15 @@ $cfg = $app->config;
 $pack = \MiB\Theme::pack($app);
 $variant = isset($pack['options']['variant']) ? $pack['options']['variant'] : '';
 $horizontal = strpos($variant, 'horizontal') === 0;
-// Items of a group: links, and nested groups as collapsible lists (headers and separators have no place inside a group).
+// Items of a group: links, nested groups as collapsible lists, headers as section titles and separators as lines.
 $subHtml = function ($items) use (&$subHtml) {
     $out = '';
     foreach ($items as $s) {
-        if ($s['kind'] === 'link') {
+        if ($s['kind'] === 'header') {
+            $out .= '<li class="mc-sub-heading">' . h($s['label']) . '</li>';
+        } elseif ($s['kind'] === 'separator') {
+            $out .= '<li class="mc-sub-sep"></li>';
+        } elseif ($s['kind'] === 'link') {
             $out .= '<li' . (!empty($s['active']) ? ' class="active"' : '') . '><a href="' . h($s['url']) . '"' . (!empty($s['newWindow']) ? ' target="_blank"' : '') . '>' . h($s['label']) . '</a></li>';
         } elseif ($s['kind'] === 'group') {
             $open = !empty($s['active']);
