@@ -9,6 +9,17 @@ import { Btn, Check, Empty, Hero, I, Modal, Row, Section, Select, Text, slug } f
 const DRIVERS: [Connection['driver'], string][] = [['mysql', 'MariaDB / MySQL'], ['pgsql', 'PostgreSQL'], ['sqlsrv', 'SQL Server'], ['oracle', 'Oracle'], ['sqlite', 'SQLite'], ['rest', 'Servizio REST (JSON)']];
 const PORTS: Record<string, number> = { mysql: 3306, pgsql: 5432, sqlsrv: 1433, oracle: 1521, sqlite: 0 };
 
+/** MariaDB / MySQL: a database that does not exist yet is offered for creation (new project from scratch). True when it was created. */
+async function offerCreateDatabase(conn: Connection, pw: string): Promise<boolean> {
+  if (conn.driver !== 'mysql' || !conn.database) return false;
+  try { await call('db:test', conn, pw); return false; } catch (e: any) {
+    if (!/unknown database|no: 1049/i.test(e?.message || '')) return false; // another problem: the usual error shows up where it is used
+  }
+  if (!confirm(`Il database "${conn.database}" non esiste sul server ${conn.host || 'localhost'}.\n\nLo creo ora (utf8mb4)? Serve un utente con il permesso CREATE.`)) return false;
+  const made = await run('Creazione del database…', async () => { await call('db:createDatabase', conn, pw); toast(`Database ${conn.database} creato`, 'ok'); return true; });
+  return !!made;
+}
+
 const MODULE_NAME: Record<string, string> = { cms: 'un CMS', wiki: 'un WIKI', helpdesk: 'un sistema di ticket per l\'assistenza' };
 
 /** A new project asked for CMS / WIKI / ticketing: with the first connection their tables can be created. */
@@ -47,9 +58,13 @@ export function ConnectionDialog({ initial, onClose }: { initial: Connection | n
   const [who, setWho] = useState<{ username: string } | null>(null);
   useEffect(() => { if (personal) call('entra:account', { ...c, id: c.id || id }).then(setWho, () => setWho(null)); else setWho(null); }, [personal, c.user, c.tenant]);
   const ext = ({ mysql: 'pdo_mysql', pgsql: 'pdo_pgsql', sqlsrv: 'pdo_sqlsrv', oracle: 'pdo_oci', sqlite: 'pdo_sqlite' } as Record<string, string>)[c.driver];
-  const test = () => run('Test connessione…', async () => { const r = await call('db:test', { ...c, id }, pw); toast(`Connessione riuscita (${r.ms} ms)`, 'ok'); });
+  const test = async () => {
+    await offerCreateDatabase({ ...c, id }, pw);
+    await run('Test connessione…', async () => { const r = await call('db:test', { ...c, id }, pw); toast(`Connessione riuscita (${r.ms} ms)`, 'ok'); });
+  };
   const ok = async () => {
     if (!initial && p.connections.some((x) => x.id === id)) return toast(`Esiste già una connessione "${id}"`, 'err');
+    if (!initial) await offerCreateDatabase({ ...c, id }, pw);
     update((d) => {
       const def = { ...c, id, name: c.name || c.database || id };
       const i = d.connections.findIndex((x) => x.id === initial?.id);

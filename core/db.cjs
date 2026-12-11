@@ -432,4 +432,12 @@ async function preview(c, sql, limit = 100) {
 let entraCredential = null;
 const setEntraCredential = (fn) => { entraCredential = fn; };
 
-module.exports = { setEntraCredential, DRIVERS, genericType, connect, listTables, describeTable, describeQuery, preview, tableData, procSql, listProcedures, callProcedure, describeProcedure, sampleParams };
+/** MariaDB / MySQL: creates the connection's database when it is missing (a new project from scratch). */
+async function createDatabase(conn, password) {
+  if (conn.driver !== 'mysql') throw new Error('La creazione del database è disponibile solo per MariaDB / MySQL.');
+  if (!conn.database) throw new Error('La connessione non indica il database.');
+  const c = await connect({ ...conn, database: '' }, password);
+  try { await c.query('CREATE DATABASE IF NOT EXISTS `' + String(conn.database).replace(/`/g, '``') + '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'); } finally { await c.close(); }
+}
+
+module.exports = { createDatabase, setEntraCredential, DRIVERS, genericType, connect, listTables, describeTable, describeQuery, preview, tableData, procSql, listProcedures, callProcedure, describeProcedure, sampleParams };

@@ -200,6 +200,7 @@ entra.onPrompt((p) => win?.webContents.send('entra:prompt', p));
 handle('entra:account', (conn) => entra.account(conn));
 handle('entra:signOut', (conn) => entra.signOut(conn));
 handle('entra:openUrl', (url) => (/^https:\/\/([a-z.]+\.)?(microsoft\.com|microsoftonline\.com)\//i.test(url) ? shell.openExternal(url) : null));
+handle('db:createDatabase', (conn, password) => D.createDatabase(conn, password));
 handle('db:test', async (conn, password) => {
   const started = Date.now();
   if (conn.driver === 'rest') { await REST.request(conn, password, 'GET', ''); return { ms: Date.now() - started }; }
