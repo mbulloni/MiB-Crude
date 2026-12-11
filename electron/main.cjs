@@ -202,6 +202,15 @@ handle('db:test', async (conn, password) => {
   await W.withConnection(conn, password, async (c) => { await D.listTables(c, conn); });
   return { ms: Date.now() - started };
 });
+const NR = require('../core/ntlmrights.cjs');
+// Windows (NTLM) mode: the permission matrix of the designer written to the permission table the running app reads
+handle('security:applyNtlmRights', async (proj) => {
+  if (proj.security.mode !== 'ntlm') throw new Error('Disponibile solo con l\'accesso Windows (NTLM).');
+  const ntlm = proj.security.ntlm || {};
+  const connId = ntlm.connection || proj.project.defaultConnection;
+  const conn = connById(proj, connId);
+  return W.withConnection(conn, pwOf(connId), (c) => NR.apply(c, conn, ntlm, proj));
+});
 const MV = require('../core/movedb.cjs');
 // rename / move are MariaDB-MySQL only and act on the database of the connection
 const mysqlConn = (proj, connId) => {

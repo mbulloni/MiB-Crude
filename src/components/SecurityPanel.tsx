@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { call } from '../api';
-import { saveSecrets, toast, update, useStore } from '../store';
+import { run, saveSecrets, toast, update, useStore } from '../store';
 import type { Security } from '../types';
 import { Btn, Check, Hero, LangText, NavLayout, Num, Row, Section, Select, Text, lbl, slug } from './ui';
 import { useItemLock } from './TeamPanel';
@@ -102,7 +102,17 @@ export default function SecurityPanel() {
               <td><Btn small kind="ghost" icon="trash" disabled={g.admin && sec.groups.filter((x) => x.admin).length === 1} onClick={() => set((s) => { s.groups.splice(i, 1); delete s.permissions[g.id]; })} /></td></tr>)}
           </tbody></table>
         </Section>}
-        {tab === 'rights' && <Section title="Permessi per gruppo" help="Gli amministratori hanno sempre tutti i permessi. Report, grafici e dashboard usano solo «Elenco».">
+        {tab === 'rights' && <Section title="Permessi per gruppo"
+          actions={(sec.mode as string) === 'ntlm' ? <Btn small icon="database-up" title="Scrive questa matrice nella tabella dei permessi che l'applicazione legge a ogni richiesta" onClick={() => {
+            const names = groups.filter((g) => !g.admin && g.id !== '<guest>').map((g) => g.id).join(', ');
+            const ntlm = (sec as unknown as { ntlm?: { permTable?: string } }).ntlm;
+            if (!confirm(`Scrivere i permessi nella tabella ${ntlm?.permTable || 'rlab_profilazione_permission'} per i gruppi: ${names}?\n\nLe righe di questo progetto per quei gruppi vengono sostituite con quelle della matrice; le righe di altre pagine non vengono toccate. L'effetto è immediato nell'applicazione, senza rigenerarla.`)) return;
+            run('Scrittura dei permessi…', async () => {
+              const r = await call<{ groups: number; deleted: number; inserted: number }>('security:applyNtlmRights', useStore.getState().proj);
+              toast(`Permessi scritti: ${r.inserted} righe per ${r.groups} gruppi (${r.deleted} sostituite)`, 'ok');
+            });
+          }}>Applica al database</Btn> : undefined}
+          help={(sec.mode as string) === 'ntlm' ? 'Gli amministratori hanno sempre tutti i permessi. Report, grafici e dashboard usano solo «Elenco». Con l\'accesso Windows i permessi veri stanno nella tabella dei permessi del database: questa matrice è il punto di partenza, «Applica al database» la scrive e da lì si possono cambiare senza rigenerare l\'applicazione.' : 'Gli amministratori hanno sempre tutti i permessi. Report, grafici e dashboard usano solo «Elenco».'}>
           <div className="rights-wrap"><table className="grid rights"><thead><tr><th />{groups.filter((g) => !g.admin).map((g) => <th key={g.id} colSpan={LETTERS.length} className="c grp">{lbl(g.label, g.id)}</th>)}</tr>
             <tr className="sub"><th />{groups.filter((g) => !g.admin).map((g) => LETTERS.map(([l, n]) => {
               // the box above a column switches that permission on/off for every row it applies to (reports, charts and dashboards only have «S»)
