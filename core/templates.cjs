@@ -59,6 +59,8 @@ const TEMPLATES = [
       f('priority').editAs = { type: 'radio', lookup: list(['low', 'Bassa', 'Low'], ['normal', 'Normale', 'Normal'], ['high', 'Alta', 'High'], ['urgent', 'Urgente', 'Urgent']) };
       f('status').editAs = { type: 'select', lookup: list(['open', 'Aperto', 'Open'], ['progress', 'In lavorazione', 'In progress'], ['waiting', 'In attesa', 'Waiting'], ['closed', 'Chiuso', 'Closed']) };
       for (const n of ['priority', 'status']) { f(n).viewAs = { type: 'lookup' }; f(n).filter = true; }
+      f('priority').defaultValue = 'normal';
+      f('status').defaultValue = 'open';
       f('requester').autoUpdate = { add: '{user}' };
       f('opened_at').autoUpdate = { add: '{now}' };
       f('opened_at').show.add = false;
@@ -69,7 +71,11 @@ const TEMPLATES = [
       c.fields.find((x) => x.name === 'author').autoUpdate = { add: '{user}' };
       c.fields.find((x) => x.name === 'created_at').autoUpdate = { add: '{now}' };
       p.charts.push({ name: 'hd_by_status', title: { it: 'Ticket per stato', en: 'Tickets by status' }, table: 'hd_tickets', type: 'doughnut', labelField: 'status', series: [] });
-      return { group: { it: 'Helpdesk', en: 'Helpdesk' }, icon: 'life-preserver', extra: [{ type: 'chart', ref: 'hd_by_status' }] };
+      // Ordinary users open and follow their tickets from a page of their own (runtime/lib/Tickets.php), with no right on the
+      // tables; the generated screens below (kanban, comments) are for the administrators.
+      p.project.settings.tickets = { enabled: true, table: 'hd_tickets', comments: 'hd_comments', categories: 'hd_categories' };
+      if (!p.menu.items.some((m) => m.type === 'link' && m.url === 'index.php?p=ticket')) p.menu.items.push({ type: 'link', label: { it: 'Apri un ticket', en: 'Open a ticket' }, icon: 'life-preserver', url: 'index.php?p=ticket' });
+      return { group: { it: 'Helpdesk (gestione)', en: 'Helpdesk (management)' }, icon: 'kanban', extra: [{ type: 'chart', ref: 'hd_by_status' }] };
     },
   },
   {

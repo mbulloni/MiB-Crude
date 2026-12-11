@@ -849,6 +849,13 @@ class Pages
         $this->app->render('reset', ['msg' => $msg], 'layout_bare');
     }
 
+    /** Ticket page for ordinary users (settings.tickets), apart from the generated management of the tickets. */
+    public function page_ticket()
+    {
+        if (!Tickets::enabled($this->app)) throw new HttpError(t('error.notfound'), 404);
+        (new Tickets($this->app))->run();
+    }
+
     public function page_profile()
     {
         $sec = $this->app->security;
