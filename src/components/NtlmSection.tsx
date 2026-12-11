@@ -13,8 +13,8 @@ export interface NtlmCfg {
 }
 export const NTLM_DEFAULTS: NtlmCfg = {
   connection: '', trustedHeader: '', stripDomain: true, uppercase: true, suffix: '@posteitaliane.it', match: 'exact',
-  userTable: 'rlab_profilazione_gruppo', userCol: 'username', groupCol: 'gruppo', areaCol: 'AREA',
-  permTable: 'rlab_profilazione_permission', permGroupCol: 'Gruppo', permPageCol: 'Pagina', permCol: 'Permessi',
+  userTable: 'MiB_profilazione_gruppo', userCol: 'username', groupCol: 'gruppo', areaCol: 'AREA',
+  permTable: 'MiB_profilazione_permission', permGroupCol: 'Gruppo', permPageCol: 'Pagina', permCol: 'Permessi',
   profileTable: 'rlab_venditori', profileUserCol: 'Username', firstNameCol: 'Nome', lastNameCol: 'Cognome',
   accessLog: true, accessTable: 'r_lab_statistiche.rlab_accessi', accessVersion: '3',
   adminGroups: ['AMMINISTRATORE'], denyUnknown: true, createTables: true, devUser: '',

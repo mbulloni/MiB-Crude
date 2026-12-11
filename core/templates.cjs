@@ -122,6 +122,9 @@ const TEMPLATES = [
   },
 ];
 
+// CMS and WIKI of a project (core/templates-site.cjs)
+TEMPLATES.push(...require('./templates-site.cjs'));
+
 function list_() {
   return TEMPLATES.map(({ id: tid, icon, name, description, tables }) => ({ id: tid, icon, name, description, tables: tables.map((t) => t.name) }));
 }

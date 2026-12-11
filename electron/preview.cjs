@@ -82,7 +82,7 @@ async function start(proj, outDir, env = {}) {
   if (ntlmUser) {
     const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'mibcrude-preview-'));
     const f = path.join(dir, 'ntlm-user.php');
-    fs.writeFileSync(f, `<?php\n// MiB-Crude preview: the web server's Windows sign-in, simulated\nif (empty($_SERVER['REMOTE_USER'])) $_SERVER['REMOTE_USER'] = ${JSON.stringify(ntlmUser).replace(/\$/g, '\\$')};\n`);
+    fs.writeFileSync(f, `<?php\n// MiB-Crude preview: the web server's Windows sign-in, simulated\ndefine('MIBCRUDE_PREVIEW', true);\nif (empty($_SERVER['REMOTE_USER'])) $_SERVER['REMOTE_USER'] = ${JSON.stringify(ntlmUser).replace(/\$/g, '\\$')};\n`);
     prepend = ['-d', `auto_prepend_file=${f}`];
     dockerPrepend = ['-v', `${dir}:/mibcrude-preview:ro`];
   }

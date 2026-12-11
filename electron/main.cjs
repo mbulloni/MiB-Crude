@@ -107,8 +107,12 @@ handle('dialog:file', async (title, filters) => {
 
 // --- project ----------------------------------------------------------------------
 
-handle('project:new', (dir, name) => {
+handle('project:new', (dir, name, templates) => {
   const proj = P.createProject(dir, name);
+  // CMS / WIKI / ticketing asked for in the new-project dialog: the tables are created once there is a database connection
+  const known = new Set(require('../core/templates.cjs').TEMPLATES.map((t) => t.id));
+  const wanted = (templates || []).filter((t) => known.has(t));
+  if (wanted.length) { proj.project.pendingTemplates = wanted; P.saveProject(proj); }
   current = { dir };
   addRecent(dir);
   try { git.init(dir); } catch { /* git optional */ }

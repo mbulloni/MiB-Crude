@@ -1,13 +1,37 @@
 import { useEffect, useState } from 'react';
 import { call, mc } from '../api';
 import type { EntraPrompt } from '../api';
-import { run, saveSecrets, toast, update, useStore } from '../store';
-import type { Connection } from '../types';
+import { replaceProject, run, saveSecrets, toast, update, useStore } from '../store';
+import type { Connection, Project } from '../types';
 import { isFabric } from '../dialect';
 import { Btn, Check, Empty, Hero, I, Modal, Row, Section, Select, Text, slug } from './ui';
 
 const DRIVERS: [Connection['driver'], string][] = [['mysql', 'MariaDB / MySQL'], ['pgsql', 'PostgreSQL'], ['sqlsrv', 'SQL Server'], ['oracle', 'Oracle'], ['sqlite', 'SQLite'], ['rest', 'Servizio REST (JSON)']];
 const PORTS: Record<string, number> = { mysql: 3306, pgsql: 5432, sqlsrv: 1433, oracle: 1521, sqlite: 0 };
+
+const MODULE_NAME: Record<string, string> = { cms: 'un CMS', wiki: 'un WIKI', helpdesk: 'un sistema di ticket per l\'assistenza' };
+
+/** A new project asked for CMS / WIKI / ticketing: with the first connection their tables can be created. */
+async function offerPendingModules(connId: string, ids: string[]) {
+  const names = ids.map((i) => MODULE_NAME[i] || i).join(', ');
+  if (!confirm(`Alla creazione del progetto hai chiesto anche ${names}.\n\nCreo ora le tabelle nel database della connessione "${connId}" e le aggiungo al progetto? Le tabelle già presenti non vengono toccate; il contenuto lo inserirai tu in seguito.`)) {
+    update((d) => { delete d.project.pendingTemplates; });
+    toast('Puoi crearli più avanti da Tabelle e query › Da modello', 'info');
+    return;
+  }
+  await run('Creazione di CMS, WIKI e ticket…', async () => {
+    let proj = useStore.getState().proj!;
+    const made: string[] = [];
+    for (const id of ids) {
+      const r = await call<{ proj: Project; created: string[] }>('templates:apply', proj, connId, id, { sample: true });
+      proj = r.proj;
+      made.push(...r.created);
+    }
+    delete proj.project.pendingTemplates;
+    replaceProject({ ...proj, dir: useStore.getState().proj!.dir });
+    toast(`Creati ${made.length} tabelle nel database e aggiunte al progetto`, 'ok');
+  });
+}
 
 export function ConnectionDialog({ initial, onClose }: { initial: Connection | null; onClose: () => void }) {
   const p = useStore((s) => s.proj)!;
@@ -33,6 +57,8 @@ export function ConnectionDialog({ initial, onClose }: { initial: Connection | n
       if (!d.connections.some((x) => x.id === d.project.defaultConnection)) d.project.defaultConnection = id;
     });
     await saveSecrets({ connections: { ...(secrets.connections || {}), [id]: pw } });
+    const pending = useStore.getState().proj?.project.pendingTemplates || [];
+    if (!initial && pending.length && c.driver !== 'rest') await offerPendingModules(id, pending);
     onClose();
   };
   return (

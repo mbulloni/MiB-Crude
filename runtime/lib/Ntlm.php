@@ -90,7 +90,14 @@ class Ntlm
             $c['permTable'] => 'CREATE TABLE ' . self::qt($db, $c['permTable']) . " ({$q($c['permGroupCol'])} {$vc(14)}, {$q($c['permPageCol'])} {$vc(255)}, {$q($c['permCol'])} {$vc(25)})",
         ];
         foreach ($ddl as $table => $sql) {
-            try { $db->query('SELECT 1 FROM ' . self::qt($db, $table) . ' WHERE 1=0'); } catch (\Throwable $e) { $db->query($sql); }
+            try { $db->query('SELECT 1 FROM ' . self::qt($db, $table) . ' WHERE 1=0'); } catch (\Throwable $e) {
+                $db->query($sql);
+                // a profile table created in the designer's preview starts with the developer as administrator (an empty table
+                // would lock everybody out); a published app never promotes anybody by itself
+                if ($table === $c['userTable'] && defined('MIBCRUDE_PREVIEW') && ($raw = self::remoteUser($app)) && $c['adminGroups']) {
+                    $db->query('INSERT INTO ' . self::qt($db, $table) . " ({$q($c['userCol'])}, {$q($c['groupCol'])}, {$q($c['areaCol'])}) VALUES (?, ?, ?)", [self::normalize($raw, $c), (string)$c['adminGroups'][0], '']);
+                }
+            }
         }
     }
 

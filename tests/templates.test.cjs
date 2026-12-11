@@ -35,7 +35,7 @@ for (const [conn, pw] of CONNS) {
       assert.strictEqual(r.created.length, t.tables.length, t.id);
     }
     assert.ok(proj.tables.find((t) => t.name === 'crm_activities').pages.list.views.length === 2);
-    assert.strictEqual(proj.menu.items.length, 4);
+    assert.strictEqual(proj.menu.items.length, T.TEMPLATES.length);
     P.saveProject(proj);
     const out = G.generate(P.loadProject(dir), { secrets: { connections: { main: pw } }, outDir: path.join(dir, 'out') }).outDir;
     assert.deepStrictEqual(G.lint(out), []);

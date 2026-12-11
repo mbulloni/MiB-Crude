@@ -67,6 +67,7 @@ export interface Dashboard { name: string; title: L; items: DashItem[]; page?: b
 export interface ProjectMeta {
   formatVersion: number; name: string; title: L; languages: string[]; defaultLanguage: string; defaultConnection: string;
   theme: { name: string; primary: string; mode: string; layout: string; density: string; pack?: string; authPack?: string; primaryOverride?: boolean; userChoices?: boolean };
+  pendingTemplates?: string[]; // modules asked for at creation (cms, wiki, helpdesk), created when the first connection is added
   settings: Record<string, any>; output: { dir: string }; mail?: { from?: string; smtpHost?: string; smtpPort?: number; smtpUser?: string }; systemPrefix?: string;
 }
 export interface Project {

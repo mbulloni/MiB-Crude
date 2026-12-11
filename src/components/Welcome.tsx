@@ -3,7 +3,7 @@ import { MergeReports, TABLE_MODES, mergePhpr } from './PhprMerge';
 import { call } from '../api';
 import { openProject, run, toast } from '../store';
 import type { Project } from '../types';
-import { Btn, I, Modal, Row, Select, Text } from './ui';
+import { Btn, Check, I, Modal, Row, Select, Text } from './ui';
 import { checkUpdates } from './Updates';
 
 export default function Welcome() {
@@ -14,6 +14,7 @@ export default function Welcome() {
   const [mergeMode, setMergeMode] = useState('auto');
   const [merged, setMerged] = useState<any[] | null>(null);
   const [f, setF] = useState<Record<string, string>>({});
+  const [site, setSite] = useState<Record<string, boolean>>({});
   useEffect(() => { call('app:info').then((i) => { setInfo(i); if (i.openOnStart) open(i.openOnStart); }); }, []);
   const recent: string[] = info?.settings?.recent || [];
   const set = (k: string) => (v: string) => setF({ ...f, [k]: v });
@@ -27,7 +28,7 @@ export default function Welcome() {
   const create = () => run('Creazione…', async () => {
     if (!f.dir || !f.name) throw new Error('Indica nome e cartella');
     const dir = `${f.dir.replace(/\/$/, '')}/${f.name}`;
-    await openProject(await call<Project>('project:new', dir, f.name));
+    await openProject(await call<Project>('project:new', dir, f.name, Object.keys(site).filter((k) => site[k])));
     toast('Progetto creato: aggiungi una connessione al database', 'ok');
   });
   const importPhpr = () => run(extra.length ? `Importazione e unione di ${extra.length + 1} progetti .phpr…` : 'Importazione progetto .phpr…', async () => {
@@ -78,6 +79,10 @@ export default function Welcome() {
         <Row label="Nome"><Text value={f.name} onChange={(v) => set('name')(v.replace(/[^A-Za-z0-9_.-]/g, '_'))} placeholder="gestionale" /></Row>
         <Row label="Cartella padre" hint={f.dir && f.name ? `Il progetto sarà in ${f.dir}/${f.name}` : 'Il progetto è una cartella di file di testo: mettila sotto Git per lavorare in team'}>
           <span className="inline"><Text value={f.dir} onChange={set('dir')} /><Btn icon="folder" onClick={() => pickDir('dir', 'Cartella padre')} /></span></Row>
+        <Row label="Moduli dedicati" hint="Tabelle già pronte da popolare in seguito: si creano nel database quando aggiungi la connessione. Puoi sempre farlo dopo da Tabelle e query › Da modello.">
+          <span className="chips"><Check label="CMS (pagine, news, documenti, FAQ…)" value={!!site.cms} onChange={(v) => setSite({ ...site, cms: v })} />
+            <Check label="WIKI (documentazione, glossario, versioni)" value={!!site.wiki} onChange={(v) => setSite({ ...site, wiki: v })} />
+            <Check label="Ticket di assistenza" value={!!site.helpdesk} onChange={(v) => setSite({ ...site, helpdesk: v })} /></span></Row>
       </Modal>}
       {dlg === 'phpr' && <Modal title="Importa un progetto .phpr" onClose={() => setDlg('')} footer={<><Btn onClick={() => setDlg('')}>Annulla</Btn><Btn kind="primary" icon="box-arrow-in-down" onClick={importPhpr}>Importa</Btn></>}>
         <p className="help">Converte tabelle, query SQL, campi, lookup, pagine (dall'archivio PAGES*.sqlite accanto al file), master-dettaglio, menu, gruppi e permessi, grafici ed eventi PHP. Gli eventi importati funzionano grazie allo strato di compatibilità (DB::Query, Security::getUserName, $pageObject…). Il progetto originale non viene modificato.</p>
