@@ -104,7 +104,22 @@ export default function SecurityPanel() {
         </Section>}
         {tab === 'rights' && <Section title="Permessi per gruppo" help="Gli amministratori hanno sempre tutti i permessi. Report, grafici e dashboard usano solo «Elenco».">
           <div className="rights-wrap"><table className="grid rights"><thead><tr><th />{groups.filter((g) => !g.admin).map((g) => <th key={g.id} colSpan={LETTERS.length} className="c grp">{lbl(g.label, g.id)}</th>)}</tr>
-            <tr className="sub"><th />{groups.filter((g) => !g.admin).map((g) => LETTERS.map(([l, n]) => <th key={g.id + l} className="c" title={n}>{l}</th>))}</tr></thead>
+            <tr className="sub"><th />{groups.filter((g) => !g.admin).map((g) => LETTERS.map(([l, n]) => {
+              // the box above a column switches that permission on/off for every row it applies to (reports, charts and dashboards only have «S»)
+              const rows = objects.filter(([obj]) => !obj.includes(':') || l === 'S');
+              const on = rows.filter(([obj]) => (sec.permissions[g.id]?.[obj] || '').includes(l)).length;
+              return <th key={g.id + l} className="c" title={n}>{l}<br />
+                <input type="checkbox" title={`${on === rows.length ? 'Togli' : 'Dai'} «${n}» a tutte le righe`} checked={rows.length > 0 && on === rows.length}
+                  ref={(el) => { if (el) el.indeterminate = on > 0 && on < rows.length; }}
+                  onChange={(e) => set((s) => {
+                    s.permissions[g.id] = s.permissions[g.id] || {};
+                    for (const [obj] of rows) {
+                      const had = s.permissions[g.id][obj] || '';
+                      const next = e.target.checked ? (had.includes(l) ? had : had + l) : had.replace(l, '');
+                      if (next) s.permissions[g.id][obj] = 'AEDSVPI'.split('').filter((x) => next.includes(x)).join(''); else delete s.permissions[g.id][obj];
+                    }
+                  })} /></th>;
+            }))}</tr></thead>
             <tbody>{objects.map(([obj, name]) => <tr key={obj}><td>{name}</td>
               {groups.filter((g) => !g.admin).map((g) => LETTERS.map(([l]) => {
                 const cur = sec.permissions[g.id]?.[obj] || '';
