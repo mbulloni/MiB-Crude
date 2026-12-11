@@ -45,7 +45,7 @@ function ownsPage(proj) {
 
 /**
  * Replaces, for every non-administrator group of the project, the rows of this project's pages in the permission
- * table. `c` is a core/db.cjs client, `conn` its connection. Returns { groups, deleted, inserted }.
+ * table (created when missing). `c` is a core/db.cjs client, `conn` its connection. Returns { groups, deleted, inserted, created }.
  */
 async function apply(c, conn, ntlm, proj) {
   const cfg = { ...DEFAULTS, ...Object.fromEntries(Object.entries(ntlm || {}).filter(([k, v]) => k in DEFAULTS && v)) };
@@ -56,8 +56,14 @@ async function apply(c, conn, ntlm, proj) {
   const groups = proj.security.groups.filter((g) => !g.admin && g.id !== '<guest>');
   let deleted = 0;
   let inserted = 0;
+  let created = false;
   try { await c.query(`SELECT 1 FROM ${table} WHERE 1 = 0`); } catch {
-    throw new Error(`La tabella dei permessi ${cfg.permTable} non esiste ancora: apri l'anteprima una volta, l'applicazione la crea al primo accesso.`);
+    // not there yet (the app creates it at its first access): made here, so «Apply» works on a project not yet run
+    const col = (name, size) => `${q(name)} ${DDL.sqlType(dialect, { type: 'varchar', size })}`;
+    try { await c.query(`CREATE TABLE ${table} (${col(cfg.permGroupCol, 50)}, ${col(cfg.permPageCol, 255)}, ${col(cfg.permCol, 25)})`); } catch (err) {
+      throw new Error(`La tabella dei permessi ${cfg.permTable} non esiste e non è stato possibile crearla: ${err.message}`);
+    }
+    created = true;
   }
   for (const g of groups) {
     const existing = await c.query(`SELECT ${q(cfg.permPageCol)} AS p FROM ${table} WHERE ${q(cfg.permGroupCol)} = ?`, [g.id]);
@@ -72,7 +78,7 @@ async function apply(c, conn, ntlm, proj) {
       inserted++;
     }
   }
-  return { groups: groups.length, deleted, inserted };
+  return { groups: groups.length, deleted, inserted, created };
 }
 
 module.exports = { rowsFor, ownsPage, apply, shortOf };

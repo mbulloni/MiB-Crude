@@ -94,7 +94,7 @@ select.inp { padding: 4px 6px; }
 .grid.fields .inp, .grid.fields select { padding: 3px 5px; }
 .mover { white-space: nowrap; } .mover button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 2px; }
 .rights-wrap, .lang-wrap { overflow: auto; max-height: calc(100vh - 260px); }
-.grid.rights th.grp { border-left: 2px solid var(--border); }
+.grid.rights th.grp, .grid.rights td.grp { border-left: 2px solid var(--border); }
 .null { color: var(--muted); }
 .preview-grid { max-height: 260px; overflow: auto; margin-top: 10px; border: 1px solid var(--line); }
 .checklist { max-height: 380px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 8px 0 10px; display: flex; flex-direction: column; gap: 5px; }

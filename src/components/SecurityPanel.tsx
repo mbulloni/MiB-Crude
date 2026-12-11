@@ -8,6 +8,11 @@ import NtlmSection, { NTLM_DEFAULTS } from './NtlmSection';
 
 const LETTERS: [string, string][] = [['S', 'Elenco'], ['V', 'Vista'], ['A', 'Nuovo'], ['E', 'Modifica'], ['D', 'Elimina'], ['P', 'Stampa/Esp.'], ['I', 'Importa']];
 
+/** Checkbox that can be half-on (some of the cells it stands for are on). */
+function Tri({ checked, partial, title, onChange }: { checked: boolean; partial: boolean; title: string; onChange: (v: boolean) => void }) {
+  return <input type="checkbox" title={title} checked={checked} ref={(el) => { if (el) el.indeterminate = partial; }} onChange={(e) => onChange(e.target.checked)} />;
+}
+
 function GroupMap({ value, onChange }: { value?: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
   return <textarea className="inp mono" rows={3} value={Object.entries(value || {}).map(([k, v]) => `${k}=${v}`).join('\n')}
     onChange={(e) => onChange(Object.fromEntries(e.target.value.split('\n').map((l) => l.split('=').map((x) => x.trim())).filter((x) => x[0] && x[1])))} />;
@@ -28,6 +33,21 @@ export default function SecurityPanel() {
   const objects = [...p.tables.map((t) => [t.name, lbl(t.caption, t.name)]), ...p.reports.map((r) => [`report:${r.name}`, `Report: ${lbl(r.title, r.name)}`]),
     ...p.charts.map((r) => [`chart:${r.name}`, `Grafico: ${lbl(r.title, r.name)}`]), ...p.dashboards.map((r) => [`dashboard:${r.name}`, `${r.page ? 'Pagina' : 'Dashboard'}: ${lbl(r.title, r.name)}`])];
   const groups = [...sec.groups, ...(sec.guestAccess ? [{ id: '<guest>', label: { it: 'Ospiti (non autenticati)' } }] : [])];
+  // letters a row can carry: every one for a table, only «S» for reports, charts and dashboards
+  const allowed = (obj: string) => LETTERS.map(([l]) => l).filter((l) => !obj.includes(':') || l === 'S');
+  const put = (s: Security, gid: string, obj: string, letters: string[], on: boolean) => {
+    s.permissions[gid] = s.permissions[gid] || {};
+    let cur = s.permissions[gid][obj] || '';
+    for (const l of letters) cur = on ? (cur.includes(l) ? cur : cur + l) : cur.replace(l, '');
+    if (cur) s.permissions[gid][obj] = 'AEDSVPI'.split('').filter((x) => cur.includes(x)).join(''); else delete s.permissions[gid][obj];
+  };
+  /** State and action of a box that stands for several cells: [row, letters][] of one group. */
+  const bulk = (gid: string, targets: [string, string[]][], what = 'i permessi') => {
+    let all = 0; let on = 0;
+    for (const [obj, letters] of targets) for (const l of letters) { all++; if ((sec.permissions[gid]?.[obj] || '').includes(l)) on++; }
+    return { checked: all > 0 && on === all, partial: on > 0 && on < all, title: `${on === all && all > 0 ? 'Togli' : 'Dai'} ${what} a tutte le celle`,
+      onChange: (v: boolean) => set((s) => { for (const [obj, letters] of targets) put(s, gid, obj, letters, v); }) };
+  };
 
   return (
     <div className="panel">
@@ -108,38 +128,29 @@ export default function SecurityPanel() {
             const ntlm = (sec as unknown as { ntlm?: { permTable?: string } }).ntlm;
             if (!confirm(`Scrivere i permessi nella tabella ${ntlm?.permTable || 'rlab_profilazione_permission'} per i gruppi: ${names}?\n\nLe righe di questo progetto per quei gruppi vengono sostituite con quelle della matrice; le righe di altre pagine non vengono toccate. L'effetto è immediato nell'applicazione, senza rigenerarla.`)) return;
             run('Scrittura dei permessi…', async () => {
-              const r = await call<{ groups: number; deleted: number; inserted: number }>('security:applyNtlmRights', useStore.getState().proj);
-              toast(`Permessi scritti: ${r.inserted} righe per ${r.groups} gruppi (${r.deleted} sostituite)`, 'ok');
+              const r = await call<{ groups: number; deleted: number; inserted: number; created: boolean }>('security:applyNtlmRights', useStore.getState().proj);
+              toast(`${r.created ? 'Tabella dei permessi creata. ' : ''}Permessi scritti: ${r.inserted} righe per ${r.groups} gruppi (${r.deleted} sostituite)`, 'ok');
             });
           }}>Applica al database</Btn> : undefined}
           help={(sec.mode as string) === 'ntlm' ? 'Gli amministratori hanno sempre tutti i permessi. Report, grafici e dashboard usano solo «Elenco». Con l\'accesso Windows i permessi veri stanno nella tabella dei permessi del database: questa matrice è il punto di partenza, «Applica al database» la scrive e da lì si possono cambiare senza rigenerare l\'applicazione.' : 'Gli amministratori hanno sempre tutti i permessi. Report, grafici e dashboard usano solo «Elenco».'}>
-          <div className="rights-wrap"><table className="grid rights"><thead><tr><th />{groups.filter((g) => !g.admin).map((g) => <th key={g.id} colSpan={LETTERS.length} className="c grp">{lbl(g.label, g.id)}</th>)}</tr>
-            <tr className="sub"><th />{groups.filter((g) => !g.admin).map((g) => LETTERS.map(([l, n]) => {
-              // the box above a column switches that permission on/off for every row it applies to (reports, charts and dashboards only have «S»)
-              const rows = objects.filter(([obj]) => !obj.includes(':') || l === 'S');
-              const on = rows.filter(([obj]) => (sec.permissions[g.id]?.[obj] || '').includes(l)).length;
-              return <th key={g.id + l} className="c" title={n}>{l}<br />
-                <input type="checkbox" title={`${on === rows.length ? 'Togli' : 'Dai'} «${n}» a tutte le righe`} checked={rows.length > 0 && on === rows.length}
-                  ref={(el) => { if (el) el.indeterminate = on > 0 && on < rows.length; }}
-                  onChange={(e) => set((s) => {
-                    s.permissions[g.id] = s.permissions[g.id] || {};
-                    for (const [obj] of rows) {
-                      const had = s.permissions[g.id][obj] || '';
-                      const next = e.target.checked ? (had.includes(l) ? had : had + l) : had.replace(l, '');
-                      if (next) s.permissions[g.id][obj] = 'AEDSVPI'.split('').filter((x) => next.includes(x)).join(''); else delete s.permissions[g.id][obj];
-                    }
-                  })} /></th>;
-            }))}</tr></thead>
+          <div className="rights-wrap"><table className="grid rights"><thead><tr><th />{groups.filter((g) => !g.admin).map((g) => <th key={g.id} colSpan={LETTERS.length + 1} className="c grp">{lbl(g.label, g.id)}</th>)}</tr>
+            <tr className="sub"><th />{groups.filter((g) => !g.admin).map((g) => [
+              // the first box of a group switches everything on or off for that group
+              <th key={g.id + '*'} className="c grp" title="Tutti i permessi di questo gruppo">Tutti<br /><Tri {...bulk(g.id, objects.map(([o]) => [o, allowed(o)] as [string, string[]]))} /></th>,
+              ...LETTERS.map(([l, n]) => {
+                // the box under a letter switches that permission on/off for every row it applies to (reports, charts and dashboards only have «S»)
+                const rows = objects.filter(([obj]) => !obj.includes(':') || l === 'S');
+                return <th key={g.id + l} className="c" title={n}>{l}<br /><Tri {...bulk(g.id, rows.map(([o]) => [o, [l]] as [string, string[]]), n)} /></th>;
+              })])}</tr></thead>
             <tbody>{objects.map(([obj, name]) => <tr key={obj}><td>{name}</td>
-              {groups.filter((g) => !g.admin).map((g) => LETTERS.map(([l]) => {
-                const cur = sec.permissions[g.id]?.[obj] || '';
-                const isTable = !obj.includes(':');
-                return <td key={g.id + l} className="c">{(isTable || l === 'S') && <input type="checkbox" checked={cur.includes(l)} onChange={(e) => set((s) => {
-                  s.permissions[g.id] = s.permissions[g.id] || {};
-                  const next = e.target.checked ? cur + l : cur.replace(l, '');
-                  if (next) s.permissions[g.id][obj] = 'AEDSVPI'.split('').filter((x) => next.includes(x)).join(''); else delete s.permissions[g.id][obj];
-                })} />}</td>;
-              }))}</tr>)}</tbody></table></div>
+              {groups.filter((g) => !g.admin).map((g) => [
+                // the first box of a row: every permission of that row for the group
+                <td key={g.id + '*'} className="c grp" title="Tutti i permessi di questa riga"><Tri {...bulk(g.id, [[obj, allowed(obj)]])} /></td>,
+                ...LETTERS.map(([l]) => {
+                  const cur = sec.permissions[g.id]?.[obj] || '';
+                  const isTable = !obj.includes(':');
+                  return <td key={g.id + l} className="c">{(isTable || l === 'S') && <input type="checkbox" checked={cur.includes(l)} onChange={(e) => set((s) => put(s, g.id, obj, [l], e.target.checked))} />}</td>;
+                })])}</tr>)}</tbody></table></div>
           <p className="help">S elenco/ricerca · V visualizza · A aggiungi · E modifica · D elimina · P stampa/esporta · I importa</p>
         </Section>}
         {tab === 'providers' && <div className="cols">
