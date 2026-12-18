@@ -40,6 +40,7 @@ async function connect(conn, password) {
       });
       return {
         driver: 'mysql',
+        raw: c, // the driver's own connection (MCP runs user SQL without placeholder rewriting)
         query: async (sql, params = []) => { const r = await c.query(sql, params); return Array.isArray(r) ? r.map((x) => ({ ...x })) : []; },
         // CALL returns [rows of the first result set, ..., OK packet]
         call: async (sql, params = []) => { const r = await c.query(sql, params); const first = Array.isArray(r) && Array.isArray(r[0]) ? r[0] : Array.isArray(r) ? r : []; return first.map((x) => ({ ...x })); },
@@ -52,6 +53,7 @@ async function connect(conn, password) {
       await c.connect();
       return {
         driver: 'pgsql',
+        raw: c,
         query: async (sql, params = []) => {
           let i = 0;
           const r = await c.query(sql.replace(/\?/g, () => `$${++i}`), params);
@@ -296,8 +298,8 @@ function groupFks(rows) {
 
 // Column list of an arbitrary SELECT (custom SQL datasources).
 async function describeQuery(c, sql) {
-  const wrapped = c.driver === 'sqlsrv' ? `SELECT TOP 1 * FROM (${sql}) q` :
-    c.driver === 'oracle' ? `SELECT * FROM (${sql}) WHERE ROWNUM <= 1` : `SELECT * FROM (${sql}) q LIMIT 1`;
+  const wrapped = c.driver === 'sqlsrv' ? `SELECT TOP 1 * FROM (${sql}\n) q` :
+    c.driver === 'oracle' ? `SELECT * FROM (${sql}\n) WHERE ROWNUM <= 1` : `SELECT * FROM (${sql}\n) q LIMIT 1`;
   const rows = await c.query(wrapped);
   if (!rows.length) throw new Error('La query non restituisce righe: impossibile ricavare i campi (aggiungi dati o usa una vista)');
   return Object.keys(rows[0]).map((name) => {

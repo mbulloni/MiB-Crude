@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, mc } from '../api';
 import type { EntraPrompt } from '../api';
-import { replaceProject, run, saveSecrets, toast, update, useStore } from '../store';
+import { reloadFromDisk, replaceProject, run, saveSecrets, toast, update, useStore } from '../store';
 import type { Connection, Project } from '../types';
 import { isFabric } from '../dialect';
 import { Btn, Check, Empty, Hero, I, Modal, Row, Section, Select, Text, slug } from './ui';
@@ -135,8 +135,30 @@ export default function ConnectionsPanel() {
             </tr>)}
           </tbody></table>}
       </Section>
+      <McpSection />
       {edit && <ConnectionDialog initial={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
     </div>
+  );
+}
+
+/** Assistants (Claude Code…) manage the connections and queries of this project through `mib-crude --mcp`. */
+function McpSection() {
+  const dirty = useStore((s) => s.dirty);
+  const [info, setInfo] = useState<{ exe: string; dir: string; packaged: boolean; platform: string } | null>(null);
+  useEffect(() => { call<{ exe: string; dir: string; packaged: boolean; platform: string }>('mcp:info').then(setInfo).catch(() => {}); }, []);
+  if (!info) return null;
+  // POSIX shells: single quotes; cmd and PowerShell: double quotes
+  const q = (x: string) => (/^[\w./:@%+=\\-]+$/.test(x) ? x : info.platform === 'win32' ? `"${x}"` : `'${x.replace(/'/g, `'\\''`)}'`);
+  const cmd = `claude mcp add mib-crude -- ${q(info.exe)} --mcp --project ${q(info.dir)}`;
+  return (
+    <Section title="Assistenti AI (MCP)"
+      help="Claude Code e altri assistenti possono leggere lo schema, provare query in sola lettura e aggiungere o modificare connessioni e query di questo progetto. Le password non passano mai dall'assistente: le inserisci qui.">
+      <Row label="Comando da eseguire nel terminale"><div className="inline"><code className="mono grow" style={{ wordBreak: 'break-all' }}>{cmd}</code>
+        <Btn small icon="clipboard" onClick={() => { navigator.clipboard.writeText(cmd); toast('Comando copiato', 'ok'); }}>Copia</Btn></div></Row>
+      {!info.packaged && <p className="muted">Versione di sviluppo: usa invece <code>node server/mibcrude-mcp.cjs --project …</code>.</p>}
+      <Row label="Dopo le modifiche dell'assistente" hint="Le modifiche sono scritte nei file del progetto. Ricaricalo qui prima di salvare dal designer, altrimenti il salvataggio le sovrascrive.">
+        <Btn icon="arrow-clockwise" onClick={async () => { if (dirty && !confirm('Ci sono modifiche non salvate nel designer: ricaricando si perdono. Ricaricare dal disco?')) return; await reloadFromDisk(); toast('Progetto ricaricato dal disco', 'ok'); }}>Ricarica dal disco</Btn></Row>
+    </Section>
   );
 }
 

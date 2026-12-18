@@ -57,6 +57,7 @@ Documentazione completa:
 - Pubblicazione incrementale via SFTP, FTP/FTPS o cartella
 - **Docker di progetto** che replica la produzione (Linux, o Windows Server Core con l'Apache24 di produzione)
 - **Multisviluppatore**: Git o server del team in tempo reale
+- **Assistenti AI via MCP** (Claude Code…): `mib-crude --mcp --project <cartella>` espone le connessioni e le query del progetto — schema, query in sola lettura, nuove origini dati SQL, importazione di tabelle; le password non passano mai dall'assistente (sezione *Assistenti AI (MCP)* in Connessioni, con il comando da copiare)
 - **Importazione di progetti `.phpr`** con strato di compatibilità per gli eventi, anche di **più progetti `.phpr` in un'unica applicazione**
 
 ![App generata](docs/screenshots/app-list.png)

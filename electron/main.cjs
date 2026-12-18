@@ -10,6 +10,18 @@ if (TEAM_SERVER) {
   app.disableHardwareAcceleration();
   require('../server/mibcrude-server.cjs').cli();
 }
+// `mib-crude --mcp [--project DIR]`: MCP server on stdio for the connections and queries of one project, no window (core/mcp.cjs).
+const MCP = process.argv.includes('--mcp');
+if (MCP) {
+  app.disableHardwareAcceleration();
+  for (const k of ['log', 'info', 'debug']) console[k] = (...a) => console.error(...a); // stdout carries the protocol only
+  try {
+    require('../core/mcp.cjs').serve({ dir: require('../core/mcp.cjs').projectDir(), version: app.getVersion(), onExit: () => app.quit() });
+  } catch (err) {
+    process.stderr.write(`${err.message}\n`);
+    app.exit(1);
+  }
+}
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -380,6 +392,8 @@ handle('gen:hash', (pw) => G.hashPassword(pw));
 const DK = require('../core/dockerenv.cjs');
 handle('docker:options', () => ({ apache: DK.APACHE, php: DK.PHP, mariadb: DK.MARIADB, os: DK.OS, windows: DK.WINDOWS, phpWindows: DK.PHP_WINDOWS, defaults: DK.DEFAULTS }));
 handle('docker:generate', (proj) => DK.generate({ ...proj, dir: need().dir }, secrets(), G));
+// command that registers the MCP server of the open project (AppImage: the image itself, packages: the installed binary)
+handle('mcp:info', () => ({ exe: process.env.APPIMAGE || process.execPath, dir: need().dir, packaged: app.isPackaged, platform: process.platform }));
 handle('docker:status', () => DK.status(path.join(need().dir, 'docker')));
 handle('docker:up', async () => (await DK.hostCheck(path.join(need().dir, 'docker')), DK.compose(path.join(need().dir, 'docker'), ['up', '-d', '--build']).then((o) => o.split('\n').slice(-15).join('\n'))));
 handle('docker:down', () => DK.compose(path.join(need().dir, 'docker'), ['down']).then(() => true));
@@ -488,5 +502,5 @@ handle('teamserver:stop', () => teamserver.stop());
 handle('teamserver:discover', () => teamserver.discover());
 handle('teamserver:addUser', (name, role) => teamserver.addUser(teamserver.status().dir || teamServerDir(), name, role));
 
-if (!TEAM_SERVER) app.whenReady().then(createWindow);
-if (!TEAM_SERVER) app.on('window-all-closed', () => { preview.stopAll(); teamserver.stop(); app.quit(); });
+if (!TEAM_SERVER && !MCP) app.whenReady().then(createWindow);
+if (!TEAM_SERVER && !MCP) app.on('window-all-closed', () => { preview.stopAll(); teamserver.stop(); app.quit(); });
